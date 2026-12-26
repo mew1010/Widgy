@@ -536,16 +536,6 @@ jobs:
           Kaldir
           Write-Host 'Kur, seç, güncelle, geç, kaldır: tamam'
 
-      - name: GEÇİCİ görüntüler
-        if: always()
-        run: |
-          Add-Type -AssemblyName System.Drawing
-          foreach ($f in Get-ChildItem spotify-*.png, muzik-hata.png -ErrorAction SilentlyContinue) {
-            $b = [Drawing.Image]::FromFile($f.FullName); $m = New-Object IO.MemoryStream; $b.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg)
-            $s = [Convert]::ToBase64String($m.ToArray()); for ($i = 0; $i -lt $s.Length; $i += 4000) { Write-Host "@@$($f.Name)@@$($s.Substring($i, [Math]::Min(4000, $s.Length - $i)))" }
-          }
-          if (Test-Path spotify-istek.txt) { Get-Content spotify-istek.txt | ForEach-Object { "## $_" } }
-
       - uses: actions/upload-artifact@v4
         if: always()
         with:
