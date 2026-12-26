@@ -2363,7 +2363,7 @@ public partial class Uygulama : Application{
         Resources = Gorunum.Bicimler();
         kayit.Tick += (s, e) => Kaydet();
         DispatcherUnhandledException += (s, e) => e.Handled = HataYakala(e.Exception);
-        WF.Application.ThreadException += (s, e) => HataYakala(e.Exception); // tepsi simgesi ve menüsü
+        WF.Application.ThreadException += (s, e) => { if (!HataYakala(e.Exception)) Shutdown(); }; // tepsi simgesi ve menüsü
         SessionEnding += (s, e) => { HareketleriBitir(); if (Kaydet()) Kapaniyor = true; else e.Cancel = true; };
 
         using (var s = typeof(Uygulama).Assembly.GetManifestResourceStream("widgy.ico"))

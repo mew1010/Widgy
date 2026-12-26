@@ -1165,7 +1165,7 @@ public partial class LimitWidget : Window, IMiknatisli
         }
         // Süreler ilerlesin.
         if (dakika != DateTime.Now.Minute) { bool ilk = dakika < 0; dakika = DateTime.Now.Minute; if (!ilk && !panel.IsMouseOver) Yenile(); }
-        if (!okunuyor && (yeniGiris.Count > 0 || DateTime.Now >= (IsVisible ? sonraki : sonraki.AddMinutes(9)))) Oku(); // oyun ve videoda on dakikada bir
+        if (!okunuyor && (yeniGiris.Count > 0 || DateTime.Now - sonraki >= TimeSpan.FromMinutes(IsVisible ? 0 : 9))) Oku(); // oyun ve videoda on dakikada bir
     }
 
     async void Oku()
