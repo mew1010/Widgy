@@ -151,9 +151,12 @@ jobs:
           (Her 'Client ID').GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue('0123456789abcdef0123456789abcdef')
           (Her 'Bağlan').GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
           Bekle 'liste adı' { Bul 'Çalma listesi: Gece sürüşü' }
+          Start-Sleep 2; Stop-Process -Name msedge -Force -ErrorAction SilentlyContinue   # Edge'in ilk açılış ekranı kartı örter
           (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 1; Resim 'spotify-liste'
           if ((Get-Content "$veri\spotify.txt" -Raw) -match 'y[12]\b') { throw 'anahtar şifresiz yazıldı' }
           Tikla (Bul 'Çalma listesi: Gece sürüşü'); Bekle 'şarkılar' { Her 'Liste şarkısı 2, Örnek Sanatçı' }; Start-Sleep 1; Resim 'spotify-sarkilar'
+          [Windows.Forms.SendKeys]::SendWait('{ESC}'); Bekle 'Esc kapatsın' { -not (Her 'Şarkılar') }
+          Tikla (Bul 'Çalma listesi: Gece sürüşü'); Bekle 'yeniden açılsın' { Her 'Liste şarkısı 2, Örnek Sanatçı' }
           $liste = (Her 'Şarkılar').GetCurrentPattern([Windows.Automation.ScrollPattern]::Pattern)
           $liste.SetScrollPercent(-1, 100); Bekle 'ikinci elli' { (Istekler).Contains('offset=50') }
           Start-Sleep 1; $liste.SetScrollPercent(-1, 0); Bekle 'başa dönsün' { Her 'Liste şarkısı 2, Örnek Sanatçı' }

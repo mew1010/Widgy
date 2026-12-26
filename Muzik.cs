@@ -64,7 +64,7 @@ public class MuzikWidget : Window, IMiknatisli
     SpotifyHesabi hesap;
     SpotifyPenceresi baglama;
     string liste, calanParca, sanatciAdresi;
-    int spotifySira, acilis, alinan; // acilis: kutunun kaçıncı açılışı, eskisinin şarkıları eklenmez
+    int spotifySira, spotifyDeneme, acilis, alinan; // acilis: kutunun kaçıncı açılışı, eskisinin şarkıları eklenmez
     bool yukleniyor, sonu;
     int sira; // en son okuma; eskisi geç biterse yazılmaz
 
@@ -560,7 +560,9 @@ public class MuzikWidget : Window, IMiknatisli
     // Parça değişince sorulur; Spotify'ın sunucusu biraz geriden gelir, o yüzden hemen değil.
     void SpotifySor(double saniye)
     {
+        if (kapandi) return;
         spotifySira++;
+        spotifyDeneme = 0;
         spotifyBekle.Stop();
         sanatciAdresi = calanParca = null;
         if (hesap.Kimlik == null || !SpotifyMi()) { ListeYaz(null, null); return; }
@@ -585,9 +587,13 @@ public class MuzikWidget : Window, IMiknatisli
         catch (Exception) { hata = 0; } // Yarım kalan ya da anlaşılmayan yanıt.
         if (kapandi || no != spotifySira) return;
         if (hata == 401) { ListeYaz(null, "Spotify'a yeniden bağlan"); return; }
+        // Geçici aksaklıkta yazan liste kalır.
+        if (hata == 0 || hata >= 429) { spotifyBekle.Interval = TimeSpan.FromSeconds(30); spotifyBekle.Start(); return; }
+        bool ayni = d != null && d.Parca != null && d.Parca.Ad == parca.Text;
+        // Spotify'ın sunucusu hâlâ önceki parçadaysa listesi de eski olabilir.
+        if (hata < 0 && !ayni && ++spotifyDeneme < 4) { spotifyBekle.Interval = TimeSpan.FromSeconds(3); spotifyBekle.Start(); return; }
         ListeYaz(ad == null ? null : baglam, ad);
-        if (hata == 0 || hata >= 429) { spotifyBekle.Interval = TimeSpan.FromSeconds(30); spotifyBekle.Start(); }
-        if (d == null || d.Parca == null || d.Parca.Ad != parca.Text) return;
+        if (!ayni) return;
         calanParca = d.Parca.Adres;
         string s = d.Parca.Sanatcilar == null || d.Parca.Sanatcilar.Count == 0 ? null : d.Parca.Sanatcilar[0].Adres;
         if (System.Text.RegularExpressions.Regex.IsMatch(s ?? "", "^spotify:artist:[A-Za-z0-9]+$")) sanatciAdresi = s;
@@ -613,7 +619,7 @@ public class MuzikWidget : Window, IMiknatisli
         yukleniyor = sonu = false;
         sarkilar.Items.Clear();
         listeKutusu.IsOpen = true;
-        sarkilar.Focus();
+        Dispatcher.BeginInvoke(new Action(() => sarkilar.Focus()), DispatcherPriority.Input);
         SarkilariYukle();
     }
 

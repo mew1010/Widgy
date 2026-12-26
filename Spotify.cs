@@ -90,10 +90,10 @@ public class SpotifyHesabi
     static readonly string giris = deneme ?? "https://accounts.spotify.com", api = deneme ?? "https://api.spotify.com/v1";
 
     readonly string dosya;
-    readonly object kilit = new object();
+    readonly object kilit = new object(), dosyaKilidi = new object(); // kilit ağ isteği boyunca tutulur, arayüz onu beklemez
     string yenileme, erisim;
     DateTime biter;
-    volatile bool birakildi;
+    bool birakildi;
     volatile HttpListener dinleyici;
 
     public string Kimlik { get; private set; }
@@ -120,8 +120,7 @@ public class SpotifyHesabi
 
     void Kaydet()
     {
-        if (birakildi) return;
-        try { File.WriteAllLines(dosya, new[] { Kimlik, yenileme == null ? "" : Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(yenileme), null, DataProtectionScope.CurrentUser)) }); }
+        try { lock (dosyaKilidi) if (!birakildi) File.WriteAllLines(dosya, new[] { Kimlik, yenileme == null ? "" : Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(yenileme), null, DataProtectionScope.CurrentUser)) }); }
         catch (IOException) { } // Yazılamazsa bağlantı bu açılışta yine geçerlidir.
         catch (UnauthorizedAccessException) { }
     }
@@ -129,9 +128,8 @@ public class SpotifyHesabi
     // Silinemezse hata verir. Bu nesne artık kullanılmaz.
     public void Birak()
     {
-        birakildi = true;
         Vazgec();
-        File.Delete(dosya);
+        lock (dosyaKilidi) { birakildi = true; File.Delete(dosya); }
     }
 
     // ---- Giriş (PKCE: gizli anahtar gerekmez) ----
@@ -326,11 +324,10 @@ public class SpotifyPenceresi : Window
         try { await Task.Run(() => hesap.Baglan(k)); }
         catch (SpotifyHatasi h) { hata = h.Kod == 403 ? "Spotify'da onay verilmedi" : h.Kod == 0 ? "Spotify'a ulaşılamadı" : "Spotify kabul etmedi; Client ID'yi ve adresi denetle"; }
         catch (Exception) { hata = "Bağlanamadı; yeniden dene"; }
+        if (hata == null) { if (!kapandi) Close(); bitti(); return; }
         if (kapandi) return;
         baglan.IsEnabled = true;
-        if (hata != null) { durum.Text = hata; return; }
-        Close();
-        bitti();
+        durum.Text = hata;
     }
 
     const string govde = @"
