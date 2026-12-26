@@ -63,7 +63,8 @@ public partial class Uygulama
         }
         if (!guncellendi) return;
         using (var s = typeof(Uygulama).Assembly.GetManifestResourceStream("surum.json"))
-            GuncelBalonu("Widgy " + Surum + " kuruldu", "• " + string.Join("\n• ", SurumBilgisi.Coz(s).Yenilikler));
+            // Windows bildirimde en çok 255 harf gösterir.
+            GuncelBalonu("Widgy " + Surum + " kuruldu", "• " + string.Join("\n• ", SurumBilgisi.Coz(s).Yenilikler.Take(2)));
     }
 
     void GuncelBalonu(string baslik, string yazi)

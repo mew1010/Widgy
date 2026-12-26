@@ -53,8 +53,9 @@ Assert-Equal (((Get-DailySpend $list $now) | ForEach-Object { "[$_]" }) -join ''
 $historyFile = [IO.Path]::GetTempFileName()
 try {
   $ms = Get-Ms (Get-Date)
-  [IO.File]::WriteAllText($historyFile, "{`"at`":1,`"claude weekly`":1}`n{`"at`":$($ms - 1000),`"claude weekly`":10}`n{`"at`":")
-  $data = [pscustomobject]@{ claude = [pscustomobject]@{ limits = @([pscustomobject]@{ window = 'weekly'; model = $null; used = 12.5; reset = (Get-Date).AddDays(1).ToString('o'); today = $null }) }; gemini = [pscustomobject]@{ login = $true } }
+  [IO.File]::WriteAllText($historyFile, "{`"at`":1,`"claude weekly`":1}`n{`"at`":$($ms - 660000),`"claude weekly`":10}`n{`"at`":")
+  $read = { [pscustomobject]@{ claude = [pscustomobject]@{ limits = @([pscustomobject]@{ window = 'weekly'; model = $null; used = 12.5; reset = (Get-Date).AddDays(1).ToString('o'); today = $null }) }; gemini = [pscustomobject]@{ login = $true } } }
+  $data = & $read
   Add-History $data
   Assert-Equal $data.claude.limits[0].today 2.5
   Assert-Equal $data.claude.limits[0].days[6] 2.5
@@ -64,5 +65,11 @@ try {
   $lines = [IO.File]::ReadAllLines($historyFile)
   Assert-Equal $lines.Count 2
   Assert-Equal ($lines[1] | ConvertFrom-Json).'claude weekly' 12.5
+  # On dakika dolmadan yazılmaz; yeni eklenen hesabın ilk okuması beklemez.
+  Add-History (& $read)
+  Assert-Equal ([IO.File]::ReadAllLines($historyFile)).Count 2
+  $data = & $read; $data.gemini = [pscustomobject]@{ limits = @([pscustomobject]@{ window = '5h'; model = $null; used = 1; reset = $null; today = $null }) }
+  Add-History $data
+  Assert-Equal ([IO.File]::ReadAllLines($historyFile)).Count 3
 } finally { Remove-Item -LiteralPath $historyFile }
 'tamam'

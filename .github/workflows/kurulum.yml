@@ -246,7 +246,7 @@ jobs:
           $veri = "$PWD\defter-veri"; New-Item -ItemType Directory $veri | Out-Null; Set-Content "$veri\secim.txt" 'pinkie'
           [IO.File]::WriteAllText("$veri\notlar.json", '[{"Metin":"bir","X":300,"Y":60,"En":444,"Boy":500},{"Metin":"iki","X":100,"Y":60,"En":444,"Boy":500,"Kapali":true}]')
           function DefterAc { Start-Process .\Widgy.exe -ArgumentList '--autostart', "`"$veri`"" -PassThru }
-          function Kayitli { (Get-Content "$veri\notlar.json" -Raw | ConvertFrom-Json).Kapali -join ',' }
+          function Kayitli { try { (Get-Content "$veri\notlar.json" -Raw | ConvertFrom-Json).Kapali -join ',' } catch { '' } }   # Widgy tam o an yazıyorsa dosya bir an yerinde olmaz
           $w = DefterAc; Bekle 'açık defter' { Pencereler 'Pinkie' }; Start-Sleep 3
           $p = Pencereler 'Pinkie'
           if ($p.Count -ne 1) { throw "kapalı defter açıldı: $($p.Count)" }
@@ -283,6 +283,35 @@ jobs:
             if ((Kayitli) -ne 'True') { throw "kapak kapanırken ($ms ms) çıkınca defterin kapandığı yazılmadı" }
           }
           [void][Win.Hareket]::SystemParametersInfo(0x1043, 0, [IntPtr][int]$eski, 3)
+          # Çözünürlük küçülünce kenardaki şerit yeni kenara, dışarıda kalan defter ekrana gelir
+          Add-Type -TypeDefinition @'
+          using System; using System.Runtime.InteropServices;
+          public static class Ekran {
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool EnumDisplaySettings(string ad, int no, byte[] d);
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int ChangeDisplaySettings(byte[] d, int f);
+            [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);
+            // DEVMODEW: boyu 68, en 172, boy 176. baytlarında
+            public static int Yap(int en, int boy) {
+              for (int i = 0; ; i++) {
+                var d = new byte[220]; d[68] = 220;
+                if (!EnumDisplaySettings(null, i, d)) return -99;
+                if (BitConverter.ToInt32(d, 172) == en && BitConverter.ToInt32(d, 176) == boy) return ChangeDisplaySettings(d, 0);
+              }
+            }
+          }
+          '@
+          $en = [Ekran]::GetSystemMetrics(0); $boy = [Ekran]::GetSystemMetrics(1)
+          [IO.File]::WriteAllText("$veri\notlar.json", '[{"Metin":"bir","X":300,"Y":60,"En":444,"Boy":500,"Kenarda":2},{"Metin":"iki","X":' + ($en - 200) + ',"Y":60,"En":444,"Boy":500}]')
+          $w = DefterAc; Bekle 'şerit ve defter' { (Pencereler 'Pinkie').Count -eq 2 }; Start-Sleep 3
+          $sonuc = [Ekran]::Yap(800, 600); Start-Sleep 1; $yeni = [Ekran]::GetSystemMetrics(0)
+          Write-Host "ekran: ${en}x$boy -> $yeni (sonuç $sonuc)"
+          if ($yeni -ge $en) { Write-Host '::warning::çözünürlük değişmedi, ekran denemesi atlandı' }
+          else {
+            Bekle 'defterler ekrana gelsin' { $r = @(Pencereler 'Pinkie' | ForEach-Object { $_.Current.BoundingRectangle }); Write-Host ($r -join ' | '); @($r | Where-Object { [Math]::Abs($_.Right - $yeni) -le 2 -and $_.Width -lt 100 }).Count -eq 1 -and -not @($r | Where-Object { $_.Left -gt $yeni - 80 -and $_.Width -ge 100 }) }
+            [void][Ekran]::Yap($en, $boy)
+          }
+          if ($w.HasExited) { throw 'ekran değişince Widgy kapandı' }
+          $w | Stop-Process -Force; Start-Sleep 1
 
       - name: Mıknatıs
         run: |
@@ -504,9 +533,10 @@ jobs:
 
           # Ayarlar'daki Kaldır komutunun aynısı
           function Kaldir {
+            Set-Content "$env:LOCALAPPDATA\Widgy\spotify.txt", "$env:LOCALAPPDATA\Widgy\hata.txt" 'deneme'
             cmd /c (Get-ItemProperty $key).UninstallString
             if ($LASTEXITCODE) { throw "kaldırma: $LASTEXITCODE" }
-            foreach ($f in $dir, $key, $link, $masa, $secim) { if (Test-Path $f) { throw "kaldı: $f" } }
+            foreach ($f in $dir, $key, $link, $masa, $secim, "$env:LOCALAPPDATA\Widgy\spotify.txt", "$env:LOCALAPPDATA\Widgy\hata.txt") { if (Test-Path $f) { throw "kaldı: $f" } }
             if (Get-Process Widgy -ErrorAction SilentlyContinue) { throw 'Widgy açık kaldı' }
             Bekle 'limitler kaldırınca kapansın' { -not (LimitPenceresi) }
             if ((Get-ItemProperty $run).Widgy) { throw 'başlangıç kaydı kaldı' }

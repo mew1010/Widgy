@@ -444,6 +444,31 @@ public partial class NotPenceresi
             new DoubleAnimation(k == 1 || k == 3 ? -SeritKalin : SeritKalin, 0, TimeSpan.FromSeconds(0.22)) { EasingFunction = new CubicEase() });
     }
 
+    // Şerit yeni kenara gider. Açık defter ancak üstünden tutulamayacak yerde kaldıysa taşınır.
+    public void EkranaSigdir()
+    {
+        HareketiBitir();
+        var kaynak = PresentationSource.FromVisual(this);
+        if (kaynak == null) // hiç gösterilmemiş kapalı defter
+        {
+            Left = Sinirla(Left, SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenWidth - Width);
+            Top = Sinirla(Top, SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenHeight - Height);
+            return;
+        }
+        if (WindowState != WindowState.Normal) return;
+        if (not.Kenarda != 0) { KenarUygula(); return; }
+        var m = kaynak.CompositionTarget.TransformFromDevice;
+        foreach (var e in System.Windows.Forms.Screen.AllScreens)
+        {
+            var g = new Rect(m.Transform(new Point(e.WorkingArea.Left, e.WorkingArea.Top)), m.Transform(new Point(e.WorkingArea.Right, e.WorkingArea.Bottom)));
+            g.Intersect(new Rect(Left, Top, ActualWidth, 40));
+            if (!g.IsEmpty && g.Width >= 80 && g.Height >= 20) return;
+        }
+        var a = CalismaAlani();
+        Left = Sinirla(Left, a.Left, a.Width - ActualWidth);
+        Top = Sinirla(Top, a.Top, a.Height - ActualHeight);
+    }
+
     // Şeridi eski boyuna açar; kenardan biraz içeride durur ki bırakınca yeniden yapışmasın.
     void KenardanAl()
     {

@@ -213,5 +213,12 @@ try {
     if (-not $sb::Yeni('0.10.0', '0.9.1') -or $sb::Yeni('0.5.0', '0.5.0') -or $sb::Yeni('0.4.9', '0.5.0') -or $sb::Yeni('x', '0.5.0')) { throw 'Version order failed' }
     $s = $asm.GetManifestResourceStream('surum.json'); $v = $sb::Coz($s); $s.Dispose()
     if ($v.Surum -ne $asm.GetName().Version.ToString(3) -or -not $v.Yenilikler.Count) { throw "surum.json ($($v.Surum)) does not match the exe" }
+    # An unexpected error must not close the app; it is logged once.
+    $app = [Activator]::CreateInstance($asm.GetType('Uygulama'), [object[]]@("$dir\hata-notlar.json", "$dir\secim.txt"))
+    $app.GetType().GetField('acildi', 'NonPublic, Instance').SetValue($app, $true)
+    1..2 | ForEach-Object { [void]$app.Dispatcher.BeginInvoke([Action] { [int]::Parse('beklenmeyen') }) }
+    $app.Dispatcher.Invoke([Action] { }, [Windows.Threading.DispatcherPriority]::Background)
+    $app.GetType().GetField('tepsi', 'NonPublic, Instance').GetValue($app).Dispose()
+    if (@(Select-String -LiteralPath "$dir\hata.txt" -Pattern '^\d{4}-.*Widgy').Count -ne 1) { throw 'Unexpected error was not logged once' }
     'OK'
 } finally { [IO.Directory]::Delete($dir, $true) }

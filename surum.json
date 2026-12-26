@@ -3,6 +3,10 @@
   "yenilikler": [
     "Müzik: Spotify hesabını bağlayınca çalan liste kartta yazıyor, tıklayınca listeden şarkı seçiliyor (dişliden bağlanır)",
     "Müzik: sanatçı adına tıklayınca oynatıcı açılıyor",
+    "Ekran çıkarılınca ya da çözünürlük değişince defterler görünür yere geliyor",
+    "Beklenmeyen bir hata artık Widgy'yi kapatmıyor; ayrıntısı hata.txt'ye yazılıyor",
+    "Limitler: tam ekran oyun ve videoda daha seyrek okuyor, bilgisayarı daha az yoruyor",
+    "Hava: konum bulunamayınca haber veriyor",
     "Yeni widget: Hava. Sıcaklık, yağmurun ne zaman başlayacağı, önümüzdeki saatler ve beş gün",
     "Limitler ve Müzik: öteki ekranda tam ekran oyun ya da video açıkken kaybolmuyor",
     "Limitler: hep saydam zeminli kenar çubuğu; stil, zemin, yenileme ve sıfırlanma ayarları kalktı (dakikada bir yenilenir, kalan süre yazar)",

@@ -344,7 +344,7 @@ public class HavaWidget : Window, IMiknatisli
         Closed += (s, e) => { kapandi = true; saat.Stop(); ayrilma.Stop(); SystemParameters.StaticPropertyChanged -= EkranDegisti; if (secim != null) secim.Kapat(); };
         saat.Start();
         Oku();
-        if (oto) KonumBul();
+        if (oto) KonumBul(false);
     }
 
     // ---- Yer ----
@@ -518,7 +518,7 @@ public class HavaWidget : Window, IMiknatisli
         if (secim != null || kapandi) return;
         Ac(true);
         var c = new Rect(Left, Top, Width, Height);
-        secim = new SehirPenceresi(oto, SehirSec, () => { oto = true; AyarYaz(); KonumBul(); });
+        secim = new SehirPenceresi(oto, SehirSec, () => { oto = true; AyarYaz(); KonumBul(true); });
         secim.Closed += (s, e) => { secim = null; if (!kapandi) ayrilma.Start(); };
         secim.Yaklas(c, PresentationSource.FromVisual(this).CompositionTarget.TransformFromDevice.M11);
         secim.Show();
@@ -542,11 +542,13 @@ public class HavaWidget : Window, IMiknatisli
         Oku();
     }
 
-    async void KonumBul()
+    async void KonumBul(bool elle)
     {
         int bu = ++konumSira;
         var s = await Hava.Konum();
-        if (s != null && !kapandi && oto && bu == konumSira) SehirYaz(s);
+        if (kapandi || !oto || bu != konumSira) return;
+        if (s != null) SehirYaz(s);
+        else if (elle) app.Balon(10000, "Konum bulunamadı", "Windows'ta konum kapalı olabilir. Şehri listeden elle seçebilirsin.", WF.ToolTipIcon.Info);
     }
 
     // ---- Okuma ----

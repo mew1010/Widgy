@@ -212,6 +212,9 @@ function Add-History($data) {
     }
   }
   if ($row.Count -eq 1) { return }
+  # Her okuma yazılırsa yedi günde on bin satır birikir ve hepsi her okumada çözülür; on dakikada bir yeter.
+  $last = @($script:history)[-1]
+  if ($last -and $row.at - $last.at -lt 595000 -and -not @($row.Keys | Where-Object { $null -eq $last.$_ })) { return }
   $oldest = $row.at - $week
   $script:history = @($script:history | Where-Object at -gt $oldest) + [pscustomobject]$row
   try { [IO.File]::AppendAllText($historyFile, "$([pscustomobject]$row | ConvertTo-Json -Compress)`n") } catch { } # Geçmiş yazılamazsa limitler yine görünsün.

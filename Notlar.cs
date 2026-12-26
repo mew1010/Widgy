@@ -2350,7 +2350,9 @@ public partial class Uygulama : Application{
     SagTik sagTik;
     // Dosya varsa sağ tık düğmesi kapalıdır.
     string SagTikKapali { get { return Path.Combine(Path.GetDirectoryName(Path.GetFullPath(yol)), "sag-tik-kapali"); } }
-    bool hataGosterildi;
+    bool hataGosterildi, acildi; // acildi: açılış bitti
+    readonly HashSet<string> hatalar = new HashSet<string>();
+    string ekranlar = Ekranlar();
     public bool Kapaniyor;
 
     public Uygulama(string dosya, string secimDosyasi)
@@ -2360,6 +2362,8 @@ public partial class Uygulama : Application{
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
         Resources = Gorunum.Bicimler();
         kayit.Tick += (s, e) => Kaydet();
+        DispatcherUnhandledException += (s, e) => e.Handled = HataYakala(e.Exception);
+        WF.Application.ThreadException += (s, e) => HataYakala(e.Exception); // tepsi simgesi ve menüsü
         SessionEnding += (s, e) => { HareketleriBitir(); if (Kaydet()) Kapaniyor = true; else e.Cancel = true; };
 
         using (var s = typeof(Uygulama).Assembly.GetManifestResourceStream("widgy.ico"))
@@ -2501,6 +2505,7 @@ public partial class Uygulama : Application{
         if (toplanan.Count > 0) return;
         CopuTemizle();
         EsitlemeZamani();
+        EkranaBak();
         foreach (var p in Windows.OfType<NotPenceresi>().ToList())
         {
             bool geldi = Gun.HatirlatmaGeldi(p.not);
@@ -2511,6 +2516,18 @@ public partial class Uygulama : Application{
             Balon(10000, "Hatırlatma", p.not.Ozet(), WF.ToolTipIcon.Info);
             Degisti();
         }
+    }
+
+    static string Ekranlar() { return string.Join(";", WF.Screen.AllScreens.Select(e => e.WorkingArea)); }
+
+    // Ekran takıldı, çıkarıldı ya da çözünürlük değişti. Çözünürlüğü değiştiren tam ekran oyun kapanana kadar beklenir.
+    void EkranaBak()
+    {
+        string simdi = Ekranlar();
+        var defterler = Windows.OfType<NotPenceresi>().ToList();
+        if (simdi == ekranlar || defterler.Any(SagTik.OndekiTamEkran)) return;
+        ekranlar = simdi;
+        foreach (var p in defterler) p.EkranaSigdir();
     }
 
     // Arama satırı notun içindedir; tepsiden istenirse son kullanılan notta açılır.
@@ -2755,9 +2772,24 @@ public partial class Uygulama : Application{
     // Defterin kapandığı hareket bitince yazılır, kapanmakta olan pencere de gizlenemez: süren hareket önce biter.
     void HareketleriBitir() { foreach (var p in Windows.OfType<NotPenceresi>().ToList()) p.HareketiBitir(); }
 
+    // Açılıştaki ve çıkıştaki hata yutulmaz: yarım açılmış ya da kapanamayan program arkada kalmasın.
+    bool HataYakala(Exception h)
+    {
+        if (!acildi || Kapaniyor) return false;
+        // Aynı hata saniyede bir gelebilir; bir kez yazılır ve gösterilir.
+        if (hatalar.Count >= 20 || !hatalar.Add(h.ToString())) return true;
+        Kaydet();
+        string dosya = Path.Combine(VeriKlasoru, "hata.txt");
+        try { File.AppendAllText(dosya, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  Widgy " + Surum + "\r\n" + h + "\r\n\r\n"); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+        Balon(10000, "Widgy'de bir hata oldu", "Çalışmaya devam ediyor. Ayrıntısı: " + dosya, WF.ToolTipIcon.Warning);
+        return true;
+    }
+
     void Cik()
     {
-        HareketleriBitir();
+        try { HareketleriBitir(); } catch (Exception h) { HataYakala(h); } // çıkış yarıda kalmasın
         if (!Kaydet() && MessageBox.Show("Son değişiklikler kaydedilemedi. Yine de çıkılsın mı?", "Widgy",
             MessageBoxButton.YesNo, MessageBoxImage.Error, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         Kapaniyor = true;

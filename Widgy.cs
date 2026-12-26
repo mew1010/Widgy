@@ -54,6 +54,7 @@ public partial class Uygulama
         basliyor = false;
         if (secim != null) { secim.Yenile(); secim.Activate(); }
         GuncellemeyiBaslat(guncellendi, guncellenemedi);
+        acildi = true;
     }
 
     // Tepsi simgesine tıklandı ya da program açıkken yeniden başlatıldı.

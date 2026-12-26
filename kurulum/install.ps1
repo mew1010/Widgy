@@ -61,7 +61,7 @@ try {
         # Önce exe: silinemezse bu betik yerinde kalsın ki "Kaldır" yeniden denenebilsin.
         Remove-Item -LiteralPath $exe -Force -ErrorAction SilentlyContinue
         if (Test-Path -LiteralPath $exe) { throw "$exe silinemedi" }
-        $files = @($startMenu, $desktop, $progress, "$dir\install.ps1", "$data\setup.log", "$data\secim.txt", "$data\muzik.txt", "$data\hava.txt") + ('oku.ps1', 'giris.ps1', 'yaz.ps1', 'tepsi.ps1', 'widget.json', 'gecmis.jsonl' | ForEach-Object { "$limit\$_" })
+        $files = @($startMenu, $desktop, $progress, "$dir\install.ps1", "$data\setup.log", "$data\secim.txt", "$data\muzik.txt", "$data\hava.txt", "$data\spotify.txt", "$data\hata.txt") + ('oku.ps1', 'giris.ps1', 'yaz.ps1', 'tepsi.ps1', 'widget.json', 'gecmis.jsonl' | ForEach-Object { "$limit\$_" })
         Remove-Item -LiteralPath $files -Force -ErrorAction SilentlyContinue
         Remove-Item -Path "$data\widgy-guncelle-*.ps1" -Force -ErrorAction SilentlyContinue
         foreach ($d in $limit, $dir, $data) { try { [IO.Directory]::Delete($d) } catch { } }   # yalnız boşsa silinir
