@@ -317,8 +317,7 @@ public class HavaWidget : Window, IMiknatisli
         Foreground = beyaz;
         FontSize = 13;
         // Sahibi masaüstü olunca "Masaüstünü göster" (Win+D) widget'ı gizlemez.
-        var masa = LimitWidget.Masaustu();
-        if (masa != IntPtr.Zero) new WindowInteropHelper(this).Owner = masa;
+        LimitWidget.MasayaBagla(this);
         kart.Child = ic;
         kok.Children.Add(kart);
         Content = kok;
@@ -377,6 +376,12 @@ public class HavaWidget : Window, IMiknatisli
         var e = WF.Screen.FromRectangle(new D.Rectangle((int)(x / dip), (int)(y / dip), (int)(en / dip), (int)(b / dip))).WorkingArea;
         x = Math.Max(e.Left * dip, Math.Min(x, e.Right * dip - en));
         y = Math.Max(e.Top * dip, Math.Min(y, e.Bottom * dip - b));
+        if (x != sol || y != ust)
+        {
+            var bos = Miknatis.BosYer(this, new Rect(x, y, en, b), new Rect(e.Left * dip, e.Top * dip, e.Width * dip, e.Height * dip));
+            x = bos.X;
+            y = bos.Y;
+        }
         var boyut = LimitWidget.Olc(buyuk); // her içerikte aynıdır
         kok.LayoutTransform = new ScaleTransform(o, o);
         kok.Width = boyut.Width;
@@ -555,6 +560,7 @@ public class HavaWidget : Window, IMiknatisli
 
     void Saat()
     {
+        LimitWidget.MasayaBagla(this);
         // Bilgisayar açılırken ikinci ekran sonradan gelebilir: kart o zaman kendi yerine döner.
         if (!acik && !Miknatis.Suruluyor && ekranlar != Uygulama.Ekranlar()) Yerlestir();
         // Hep üstteyken oyun ve videonun üstünde durmasın.

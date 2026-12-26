@@ -67,6 +67,24 @@ public static class Miknatis
         return Application.Current.Windows.OfType<Window>().Where(x => x != p && x is IMiknatisli && x.IsVisible).Select(Yeri).Where(x => !x.IsEmpty && Degiyor(yer, x)).DefaultIfEmpty(Rect.Empty).First();
     }
 
+    // Yeri ekranda olmayan kart ötekinin üstüne binmesin: ötekilerin çevresindeki en yakın boş yer. Boş yer yoksa verilen yer.
+    public static Point BosYer(Window p, Rect yer, Rect alan)
+    {
+        return BosYer(yer, alan, Application.Current.Windows.OfType<Window>().Where(x => x != p && x is IMiknatisli && !(x is NotPenceresi) && x.IsVisible).Select(Yeri).Where(x => !x.IsEmpty && x.Width > 0).ToList());
+    }
+
+    public static Point BosYer(Rect yer, Rect alan, List<Rect> dolu)
+    {
+        const double ara = 8;
+        Func<Point, bool> bos = a => { var r = new Rect(a, yer.Size); return !dolu.Select(d => Rect.Intersect(d, r)).Any(k => !k.IsEmpty && k.Width > 1 && k.Height > 1); };
+        if (bos(yer.TopLeft)) return yer.TopLeft;
+        var x = dolu.SelectMany(d => new[] { d.Left - ara - yer.Width, d.Right + ara }).Concat(new[] { yer.X });
+        var y = dolu.SelectMany(d => new[] { d.Top - ara - yer.Height, d.Bottom + ara }).Concat(new[] { yer.Y }).ToList();
+        return x.SelectMany(a => y.Select(b => new Point(a, b)))
+            .Where(a => a.X >= alan.Left && a.Y >= alan.Top && a.X + yer.Width <= alan.Right && a.Y + yer.Height <= alan.Bottom && bos(a))
+            .OrderBy(a => (a - yer.TopLeft).Length).DefaultIfEmpty(yer.TopLeft).First();
+    }
+
     // DragMove'un yerine geçer; fare bırakılınca döner. gorunen verilirse ekranın kenarlarına da yapışır; yanında kimse yoksa
     // Cerceve yerine o yapıştırılır ve true döner.
     public static bool Surukle(Window p, Rect? gorunen = null)

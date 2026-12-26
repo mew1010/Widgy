@@ -84,8 +84,7 @@ public class MuzikWidget : Window, IMiknatisli
         ResizeMode = ResizeMode.NoResize;
         SizeToContent = SizeToContent.WidthAndHeight;
         // Sahibi masaüstü olunca "Masaüstünü göster" (Win+D) widget'ı gizlemez.
-        var masa = LimitWidget.Masaustu();
-        if (masa != IntPtr.Zero) new WindowInteropHelper(this).Owner = masa;
+        LimitWidget.MasayaBagla(this);
 
         kok = (FrameworkElement)XamlReader.Parse(govde);
         taban = (Border)kok.FindName("taban");
@@ -199,8 +198,11 @@ public class MuzikWidget : Window, IMiknatisli
         var ana = SystemParameters.WorkArea;
         double x = sol ?? ana.Left + 24, y = ust ?? ana.Bottom - ActualHeight - 24, dip = kaynak.CompositionTarget.TransformFromDevice.M11;
         var e = WF.Screen.FromRectangle(new D.Rectangle((int)(x / dip), (int)(y / dip), (int)(ActualWidth / dip), (int)(ActualHeight / dip))).WorkingArea;
-        Left = Math.Max(e.Left * dip, Math.Min(x, e.Right * dip - ActualWidth));
-        Top = Math.Max(e.Top * dip, Math.Min(y, e.Bottom * dip - ActualHeight));
+        x = Math.Max(e.Left * dip, Math.Min(x, e.Right * dip - ActualWidth));
+        y = Math.Max(e.Top * dip, Math.Min(y, e.Bottom * dip - ActualHeight));
+        var bos = x == sol && y == ust ? new Point(x, y) : Miknatis.BosYer(this, new Rect(x, y, ActualWidth, ActualHeight), new Rect(e.Left * dip, e.Top * dip, e.Width * dip, e.Height * dip));
+        Left = bos.X;
+        Top = bos.Y;
     }
 
     // ---- Ayarlar ----
@@ -263,6 +265,7 @@ public class MuzikWidget : Window, IMiknatisli
 
     void Saat()
     {
+        LimitWidget.MasayaBagla(this);
         // Bilgisayar açılırken ikinci ekran sonradan gelebilir: kart o zaman kendi yerine döner.
         if (!Miknatis.Suruluyor && ekranlar != Uygulama.Ekranlar()) Yerlestir();
         // Hep üstteyken oyun ve videonun üstünde durmasın.

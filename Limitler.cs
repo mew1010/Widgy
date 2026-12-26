@@ -238,6 +238,14 @@ public partial class LimitWidget : Window, IMiknatisli
     [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr p);
 
     public static IntPtr Masaustu() { return FindWindow("Progman", null); }
+    // Widgy masaüstünden önce açıldıysa sonra yeniden denenir.
+    public static void MasayaBagla(Window p)
+    {
+        var h = new WindowInteropHelper(p);
+        if (h.Owner != IntPtr.Zero) return;
+        var masa = Masaustu();
+        if (masa != IntPtr.Zero) h.Owner = masa;
+    }
 
     public LimitWidget(Uygulama app)
     {
@@ -254,8 +262,7 @@ public partial class LimitWidget : Window, IMiknatisli
         Foreground = beyaz;
         FontSize = 13;
         // Sahibi masaüstü olunca "Masaüstünü göster" (Win+D) widget'ı gizlemez.
-        var masa = Masaustu();
-        if (masa != IntPtr.Zero) new WindowInteropHelper(this).Owner = masa;
+        MasayaBagla(this);
 
         disli = Cizim("M12,15.2A3.2,3.2 0 1 0 12,8.8A3.2,3.2 0 1 0 12,15.2Z M10.3,2.8H13.7L14.3,5.4L16.3,6.5L18.8,5.7L20.5,8.7L18.6,10.5V13.5L20.5,15.3L18.8,18.3L16.3,17.5L14.3,18.6L13.7,21.2H10.3L9.7,18.6L7.7,17.5L5.2,18.3L3.5,15.3L5.4,13.5V10.5L3.5,8.7L5.2,5.7L7.7,6.5L9.7,5.4Z", 20, beyaz, null, 1.7);
         disli.IsHitTestVisible = false;
@@ -399,6 +406,8 @@ public partial class LimitWidget : Window, IMiknatisli
         double o = ayar.Olcek.Value;
         tuval.LayoutTransform = new ScaleTransform(o, o);
         foreach (var t in new FrameworkElement[] { tuval, icerik, govde }) { t.Width = Yatay ? Boy : En; t.Height = Boy; }
+        // Küçük ekranda Windows pencereyi kısaltır; aynı değer yeniden yazılınca WPF boyu düzeltmez.
+        if (IsLoaded) { Width = ActualWidth; Height = ActualHeight; }
         Width = tuval.Width * o;
         Height = Boy * o;
         derinlik = alan.Height / o;
@@ -1150,6 +1159,7 @@ public partial class LimitWidget : Window, IMiknatisli
 
     void Saat()
     {
+        MasayaBagla(this);
         // Oyun ve videonun üstünde durmasın.
         bool gizle = Ustte && SagTik.OndekiTamEkran(this);
         if (gizle == IsVisible && tutulan == null) { if (gizle) Hide(); else { Show(); Seviye(); } }

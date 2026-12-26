@@ -1,5 +1,5 @@
 # Widgy'yi alışılmadık durumlarda açar, sonucu "SONUC" satırlarıyla yazar. Bir HATA varsa 1 ile çıkar.
-param([ValidateSet('ekran', 'dosya', 'masaustu', 'dil', 'yuk')][string]$Grup)
+param([ValidateSet('ekran', 'dosya', 'masaustu', 'dil', 'yuk', 'bos')][string]$Grup)
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot)
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
@@ -129,13 +129,19 @@ if ($Grup -eq 'dosya') {
     'çok uzak' = '[{"Metin":"a","X":1e300,"Y":-1e300,"En":444,"Boy":500}]'; 'boy sıfır' = '[{"Metin":"a","X":10,"Y":10,"En":0,"Boy":-5}]'; 'dev boy' = '[{"Metin":"a","X":10,"Y":10,"En":1e9,"Boy":1e9}]'
     'olmayan kenar' = '[{"Metin":"a","X":10,"Y":10,"En":444,"Boy":500,"Kenarda":9}]'; 'olmayan renk' = '[{"Metin":"a","X":10,"Y":10,"En":444,"Boy":500,"Renk":99,"Kagit":99,"Yazi":-4,"Kalem":77,"Kapak":50}]'
     'bozuk tarih' = '[{"Metin":"a","X":10,"Y":10,"En":444,"Boy":500,"SonTarih":"yarın","Hatirlatma":"2026-99-99","Tekrar":-4}]'; 'metin yok' = '[{"X":10,"Y":10,"En":444,"Boy":500}]'
-    'bozuk resim' = '[{"Metin":"a","X":10,"Y":10,"En":444,"Boy":500,"Resimler":["yok.png",null],"Cikartmalar":[{"Tur":999,"X":-1e9}]}]'; 'biçim uzun' = '[{"Metin":"a","Bicim":"99999999999","X":10,"Y":10,"En":444,"Boy":500}]'
+    'resim dosyası yok' = '[{"Metin":"a","X":10,"Y":10,"En":444,"Boy":500,"Resimler":["yok.png"]}]'
+    'bir defter bozuk' = '[{"Metin":"sağlam","X":300,"Y":10,"En":444,"Boy":500},{"Metin":"a","X":10,"Y":10,"En":444,"Boy":500,"Resimler":["yok.png",null],"Cikartmalar":[{"Tur":999,"X":-1e9}]}]'; 'biçim uzun' = '[{"Metin":"a","Bicim":"99999999999","X":10,"Y":10,"En":444,"Boy":500}]'
   }
-  foreach ($a in $notlar.Keys) { $k = Yeni 'pinkie'; [IO.File]::WriteAllText("$k\notlar.json", $notlar[$a]); $p = Baslat $k; Bak "notlar.json: $a" $p $k @('pinkie') 8; if ($a -eq 'dev boy' -or $a -eq 'boy sıfır') { Resim "not-$($a -replace '\W')" }; $c = Kapat $p; if (-not $c) { Sonuc 'HATA' "notlar.json: $a" 'kapanmadı' }; Oldur $p }
+  foreach ($a in $notlar.Keys) { $k = Yeni 'pinkie'; [IO.File]::WriteAllText("$k\notlar.json", $notlar[$a]); $p = Baslat $k
+    if ($a -in 'boş dosya', 'null', 'yarım', 'içinde null') {   # uyarı beklenir; kapatılınca boş defter gelir, dosya saklanır
+      foreach ($i in 1..40) { $u = @(Pen $p | Where-Object Sinif -eq '#32770'); if ($u) { break }; Start-Sleep -Milliseconds 250 }
+      $s = @(Get-ChildItem $k -Filter *.bozuk).Count; Sonuc $(if ($u -and $s -eq 1) { 'ok' } else { 'HATA' }) "notlar.json: $a uyarısı" "saklanan $s"; $u | ForEach-Object { [void][Api]::PostMessage($_.H, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) }
+    }
+    if ($a -eq 'bir defter bozuk') { $null = Eksik $p @('pinkie') 8; Start-Sleep 2; $g = Gunluk $k; Sonuc $(if ($g -and (Pen $p | Where-Object Ad -eq 'Pinkie')) { 'ok' } else { 'HATA' }) "notlar.json: $a" "$(Pen $p) $g"; Remove-Item "$k\hata.txt" }
+    Bak "notlar.json: $a" $p $k @('pinkie') 8; if ($a -eq 'dev boy' -or $a -eq 'boy sıfır') { Resim "not-$($a -replace '\W')" }; $c = Kapat $p; if (-not $c) { Sonuc 'HATA' "notlar.json: $a" 'kapanmadı' }; Oldur $p }
   $iyi = '[{"Metin":"önemli","X":300,"Y":60,"En":444,"Boy":500}]'
   $k = Yeni 'pinkie', 'muzik'; [IO.File]::WriteAllText("$k\notlar.json", $iyi); $kilit = [IO.File]::Open("$k\notlar.json", 'Open', 'Read', 'None')
-  $p = Baslat $k; Start-Sleep 5; $x = (Pen $p | ForEach-Object { "$_ $($_.Yazi)" }) -join ' '; $kilit.Dispose(); Start-Sleep 3
-  Sonuc 'BAK' 'not dosyası açılışta kilitli' "$x | dosya: $([IO.File]::ReadAllText("$k\notlar.json"))"; Resim 'kilitli'; Oldur $p
+  $p = Baslat $k; Start-Sleep 2; $kilit.Dispose(); Bak 'not dosyası açılışta iki saniye kilitli' $p $k @('pinkie', 'muzik'); Oldur $p
   $k = Yeni 'pinkie'; [IO.File]::WriteAllText("$k\notlar.json", $iyi); (Get-Item "$k\notlar.json").IsReadOnly = $true
   $p = Baslat $k; Bak 'not dosyası salt okunur' $p $k @('pinkie'); (Get-Item "$k\notlar.json" -Force).IsReadOnly = $false; Oldur $p; Sonuc $(if ([IO.File]::ReadAllText("$k\notlar.json").Contains('önemli')) { 'ok' } else { 'HATA' }) 'salt okunur not duruyor' ''
   $k = Yeni $hepsi; Remove-Item $k -Recurse; $p = Baslat $k; Start-Sleep 4; Sonuc 'BAK' 'veri klasörü yok' "kapandı: $($p.HasExited) $(Pen $p)"; Oldur $p
@@ -202,6 +208,12 @@ if ($Grup -eq 'yuk') {
     Bak "$w 25 kez aç kapa" $p $k; Sonuc 'BAK' "$w aç kapa ölçüm" "$a -> $(Olc $p)"
   }
   Oldur $p
+}
+if ($Grup -eq 'bos') {
+  # Uzun süre açık durunca bellek ve tutamaç artıyor mu? Limitler asıl betikle okunur.
+  $env:WIDGY_LIMIT_DENEME = $null; $k = Yeni $hepsi; $p = Baslat $k; $null = Eksik $p $hepsi; Start-Sleep 20
+  foreach ($i in 0..8) { $p.Refresh(); Sonuc 'BAK' "açık duruyor, $($i * 45) sn" "bellek $([int]($p.PrivateMemorySize64 / 1MB)) MB, tutamaç $($p.HandleCount), GDI $([Api]::GetGuiResources($p.Handle, 0)), işlemci $([Math]::Round($p.TotalProcessorTime.TotalSeconds, 1)) sn"; Start-Sleep 45 }
+  Bak 'altı dakika sonra' $p $k; Oldur $p
 }
 Write-Host "BITTI $Grup, hata: $script:hatali"
 if ($script:hatali) { exit 1 }

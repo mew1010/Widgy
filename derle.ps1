@@ -208,6 +208,12 @@ try {
         if ("$($k.X),$($k.Y)" -ne $t[1]) { throw "Magnet failed: $($t[0]) gave $($k.X),$($k.Y)" }
     }
     if (-not $mk::Degiyor((& $r 300 150 100 100), (& $r 400 100 200 100)) -or $mk::Degiyor((& $r 296 100 100 100), (& $r 400 100 200 100)) -or $mk::Degiyor((& $r 300 250 100 100), (& $r 400 100 200 100))) { throw 'Magnet touch failed' }
+    # A card whose saved place is off screen goes next to the others, not on top; with no room it stays.
+    $list = New-Object 'Collections.Generic.List[Windows.Rect]'; $list.Add((& $r 744 560 280 160))
+    foreach ($t in @(@(824, 650, 200, 70), '824,482'), @(@(24, 560, 200, 70), '24,560')) {
+        $k = $mk::BosYer((& $r $t[0][0] $t[0][1] $t[0][2] $t[0][3]), (& $r 0 0 1024 720), $list); if ("$($k.X),$($k.Y)" -ne $t[1]) { throw "Free place failed: $($k.X),$($k.Y)" }
+    }
+    $k = $mk::BosYer((& $r 0 0 100 100), (& $r 0 0 120 120), [Collections.Generic.List[Windows.Rect]]@(& $r 0 0 120 120)); if ("$($k.X),$($k.Y)" -ne '0,0') { throw 'Full screen place failed' }
     # Updater: numeric version order; the version file matches the exe, or installed copies would update forever.
     $sb = $asm.GetType('SurumBilgisi')
     if (-not $sb::Yeni('0.10.0', '0.9.1') -or $sb::Yeni('0.5.0', '0.5.0') -or $sb::Yeni('0.4.9', '0.5.0') -or $sb::Yeni('x', '0.5.0')) { throw 'Version order failed' }

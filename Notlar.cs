@@ -303,7 +303,7 @@ public static class Depo
     {
         if (!File.Exists(yol) && File.Exists(yol + ".tmp")) File.Move(yol + ".tmp", yol);
         if (!File.Exists(yol)) return new List<Not>();
-        byte[] veri = File.ReadAllBytes(yol);
+        byte[] veri = Al(yol);
         try
         {
             var notlar = (List<Not>)json.ReadObject(new MemoryStream(veri));
@@ -318,6 +318,14 @@ public static class Depo
             File.Move(yol, BozukDosya);
             return new List<Not>();
         }
+    }
+
+    // Açılışta yedekleme programı ya da virüs tarayıcısı dosyayı kısa süre tutabilir.
+    static byte[] Al(string yol)
+    {
+        for (int i = 0; ; i++)
+            try { return File.ReadAllBytes(yol); }
+            catch (IOException) { if (i == 15) throw; Thread.Sleep(200); }
     }
 
     public static void Yaz(string yol, List<Not> notlar)
@@ -2403,8 +2411,12 @@ public partial class Uygulama : Application{
         if (!basliyor && acilan.All(n => n.Kapali)) acilan.ForEach(n => n.Kapali = false);
         foreach (var n in acilan)
         {
-            var p = new NotPenceresi(n, this); // Kapalı defterin penceresi de durur: arama ve hatırlatıcı onu bulur.
-            if (!n.Kapali) p.KapakliAc(n.Iz == 0 ? sira++ : 0);
+            try
+            {
+                var p = new NotPenceresi(n, this); // Kapalı defterin penceresi de durur: arama ve hatırlatıcı onu bulur.
+                if (!n.Kapali) p.KapakliAc(n.Iz == 0 ? sira++ : 0);
+            }
+            catch (Exception h) { HataYaz(h); } // Bozuk bir defter ötekileri kapatmasın; kaydı dosyada durur.
         }
         if (notlar.All(n => n.Silindi != null || n.Cepte)) YeniNot(null, "", true);
         saat.Start();
@@ -2776,15 +2788,20 @@ public partial class Uygulama : Application{
     bool HataYakala(Exception h)
     {
         if (!acildi || Kapaniyor) return false;
+        HataYaz(h);
+        return true;
+    }
+
+    void HataYaz(Exception h)
+    {
         // Aynı hata saniyede bir gelebilir; bir kez yazılır ve gösterilir.
-        if (hatalar.Count >= 20 || !hatalar.Add(h.ToString())) return true;
+        if (hatalar.Count >= 20 || !hatalar.Add(h.ToString())) return;
         Kaydet();
         string dosya = Path.Combine(VeriKlasoru, "hata.txt");
         try { File.AppendAllText(dosya, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  Widgy " + Surum + "\r\n" + h + "\r\n\r\n"); }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
         Balon(10000, "Widgy'de bir hata oldu", "Çalışmaya devam ediyor. Ayrıntısı: " + dosya, WF.ToolTipIcon.Warning);
-        return true;
     }
 
     void Cik()
