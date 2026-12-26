@@ -18,6 +18,8 @@ public static class Api {
   [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out R r);
   [DllImport("user32.dll")] public static extern int GetGuiResources(IntPtr p, int t);
   [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);
+  [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr h, uint n);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string s, string ad);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool EnumDisplaySettings(string ad, int no, byte[] d);
@@ -157,7 +159,10 @@ if ($Grup -eq 'masaustu') {
   # Masaüstü hazır değilken açılır (bilgisayar yeni açılmış)
   Set-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon' -Name AutoRestartShell -Value 0
   Get-Process explorer | Stop-Process -Force; Start-Sleep 2; $k = Yeni $hepsi; $p = Baslat $k; Start-Sleep 5; $x = (Pen $p) -join ' '; Start-Process explorer; Start-Sleep 8
-  Bak "masaüstünden önce açıldı (o sırada: $x)" $p $k; (New-Object -ComObject Shell.Application).ToggleDesktop(); Start-Sleep 2; Resim 'masaustu-goster'
+  Bak "masaüstünden önce açıldı (o sırada: $x)" $p $k; 
+  # Sahibi masaüstü olan pencereyi "Masaüstünü göster" gizlemez
+  $m = [Api]::FindWindow('Progman', $null); $bagsiz = @(Pen $p | Where-Object { $_.Ad -in 'Müzik', 'Hava', 'Limitler' -and [Api]::GetWindow($_.H, 4) -ne $m } | ForEach-Object Ad)
+  Sonuc $(if ($bagsiz -or $m -eq [IntPtr]::Zero) { 'HATA' } else { 'ok' }) 'masaüstüne bağlandılar' "bağsız: $bagsiz"
   $u = Ustuste (Pen $p); Sonuc $(if ($u) { 'BAK' } else { 'ok' }) 'masaüstünden önce açılınca üst üste' "$u"; Oldur $p
   # Aynı anda beş kez başlatılır: biri kalır
   $k = Yeni $hepsi; $l = 1..5 | ForEach-Object { Baslat $k }; Start-Sleep 6; $kalan = @($l | Where-Object { -not $_.HasExited }); Sonuc $(if ($kalan.Count -eq 1) { 'ok' } else { 'HATA' }) 'aynı anda beş kez başlatıldı' "kalan $($kalan.Count)"; $kalan | ForEach-Object { Oldur $_ }

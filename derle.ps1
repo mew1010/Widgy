@@ -213,7 +213,7 @@ try {
     foreach ($t in @(@(824, 650, 200, 70), '824,482'), @(@(24, 560, 200, 70), '24,560')) {
         $k = $mk::BosYer((& $r $t[0][0] $t[0][1] $t[0][2] $t[0][3]), (& $r 0 0 1024 720), $list); if ("$($k.X),$($k.Y)" -ne $t[1]) { throw "Free place failed: $($k.X),$($k.Y)" }
     }
-    $k = $mk::BosYer((& $r 0 0 100 100), (& $r 0 0 120 120), [Collections.Generic.List[Windows.Rect]]@(& $r 0 0 120 120)); if ("$($k.X),$($k.Y)" -ne '0,0') { throw 'Full screen place failed' }
+    $list.Clear(); $list.Add((& $r 0 0 120 120)); $k = $mk::BosYer((& $r 0 0 100 100), (& $r 0 0 120 120), $list); if ("$($k.X),$($k.Y)" -ne '0,0') { throw 'Full screen place failed' }
     # Updater: numeric version order; the version file matches the exe, or installed copies would update forever.
     $sb = $asm.GetType('SurumBilgisi')
     if (-not $sb::Yeni('0.10.0', '0.9.1') -or $sb::Yeni('0.5.0', '0.5.0') -or $sb::Yeni('0.4.9', '0.5.0') -or $sb::Yeni('x', '0.5.0')) { throw 'Version order failed' }
