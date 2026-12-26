@@ -56,7 +56,7 @@ $env:WIDGY_LIMIT_DENEME = "$PWD\limit.json"; $env:WIDGY_HAVA_DENEME = "$PWD\yok.
 
 function Sonuc($durum, $ne, $ayrinti) { if ($durum -eq 'HATA') { $script:hatali++ }; Write-Host "SONUC $durum | $ne | $ayrinti" }
 function Yeni($secim) { $k = "$PWD\durum-$([guid]::NewGuid().ToString('N').Substring(0, 8))"; New-Item -ItemType Directory $k | Out-Null; [IO.File]::WriteAllLines("$k\secim.txt", [string[]]$secim); $k }
-function Ac($k) { $p = Start-Process .\Widgy.exe -ArgumentList '--autostart', "`"$k`"" -PassThru; $null = $p.Handle; $p }
+function Baslat($k) { $p = Start-Process .\Widgy.exe -ArgumentList '--autostart', "`"$k`"" -PassThru; $null = $p.Handle; $p }
 function Pen($p) { if (-not $p.HasExited) { [Api]::Pencereler($p.Id) } }
 # İstenen pencereler gelene kadar bekler; gelmeyenleri döndürür.
 function Eksik($p, $secim, $sn = 15) {
@@ -97,12 +97,12 @@ if ($Grup -eq 'ekran') {
   foreach ($b in @(800, 600), @(1024, 768), @(1280, 720), @(1920, 1080)) {
     $r = [Api]::Ekran($b[0], $b[1]); Start-Sleep 1
     if ([Api]::GetSystemMetrics(0) -ne $b[0]) { Sonuc 'atla' "$b" "çözünürlük yok ($r)"; continue }
-    $k = Yeni $hepsi; $p = Ac $k; Bak "ilk açılış $($b -join 'x')" $p $k
+    $k = Yeni $hepsi; $p = Baslat $k; Bak "ilk açılış $($b -join 'x')" $p $k
     $u = Ustuste (Pen $p); Sonuc $(if ($u) { 'BAK' } else { 'ok' }) "ilk açılış $($b -join 'x') üst üste" "$($u -join '; ')"; Resim "ilk-$($b[0])"; Oldur $p
   }
   # Hepsi açıkken çözünürlük art arda değişir, sonunda herkes yerine döner
   [void][Api]::Ekran($en, $boy); Start-Sleep 1
-  $k = Yeni $hepsi; $p = Ac $k; $null = Eksik $p $hepsi; Start-Sleep 2; $once = (Pen $p | Sort-Object Ad) -join ' '
+  $k = Yeni $hepsi; $p = Baslat $k; $null = Eksik $p $hepsi; Start-Sleep 2; $once = (Pen $p | Sort-Object Ad) -join ' '
   foreach ($i in 1..4) { [void][Api]::Ekran(800, 600); Start-Sleep -Milliseconds 700; [void][Api]::Ekran($en, $boy); Start-Sleep -Milliseconds 700 }
   Start-Sleep 12; $sonra = (Pen $p | Sort-Object Ad) -join ' '
   Bak 'çözünürlük sekiz kez değişti' $p $k; Sonuc $(if ($once -eq $sonra) { 'ok' } else { 'BAK' }) 'yerlerine döndüler mi' "$once -> $sonra"
@@ -111,19 +111,19 @@ if ($Grup -eq 'ekran') {
   $sonra = (Pen $p | Sort-Object Ad) -join ' '; Sonuc $(if ($once -eq $sonra) { 'ok' } else { 'BAK' }) 'küçük ekrandan dönünce' "$once -> $sonra"; Oldur $p
   # Kayıtlı yerleri küçük ekrana sığmayan kartlar
   $k = Yeni 'muzik', 'hava'; Set-Content "$k\muzik.txt" '1600', '800', '1', '0', '0'; Set-Content "$k\hava.txt" '1600', '900', '1', '1', '0', 'Mersin', '36.8', '34.6'
-  $p = Ac $k; Bak 'yeri olmayan ekranda kayıtlı kartlar' $p $k @('muzik', 'hava'); $u = Ustuste (Pen $p); Sonuc $(if ($u) { 'BAK' } else { 'ok' }) 'yeri olmayan ekranda üst üste' "$u"; Resim 'cakisma'; Oldur $p
+  $p = Baslat $k; Bak 'yeri olmayan ekranda kayıtlı kartlar' $p $k @('muzik', 'hava'); $u = Ustuste (Pen $p); Sonuc $(if ($u) { 'BAK' } else { 'ok' }) 'yeri olmayan ekranda üst üste' "$u"; Resim 'cakisma'; Oldur $p
 }
 
 if ($Grup -eq 'dosya') {
   $sayilar = @{ 'NaN' = 'NaN', 'NaN'; 'sonsuz' = 'Infinity', '-Infinity'; 'çok büyük' = '1e300', '-1e300'; 'milyar' = '3000000000', '3000000000'; 'yazı' = 'abc', 'xyz'; 'boş satır' = '', '' }
   foreach ($a in $sayilar.Keys) {
     $k = Yeni 'muzik', 'hava'; [IO.File]::WriteAllLines("$k\muzik.txt", [string[]]($sayilar[$a] + '99', '-5', 'x')); [IO.File]::WriteAllLines("$k\hava.txt", [string[]]($sayilar[$a] + '99', '7', '0', 'Mersin', $sayilar[$a][0], $sayilar[$a][1]))
-    $p = Ac $k; Bak "müzik ve hava yeri: $a" $p $k @('muzik', 'hava') 8; Oldur $p
+    $p = Baslat $k; Bak "müzik ve hava yeri: $a" $p $k @('muzik', 'hava') 8; Oldur $p
   }
   $k = Yeni $hepsi; foreach ($f in 'muzik.txt', 'hava.txt', 'spotify.txt', 'guncelleme.txt') { [IO.File]::WriteAllBytes("$k\$f", [byte[]](0..255)) }; [IO.File]::WriteAllText("$PWD\LimitWidget\widget.json", '{"side":5,"y":"x"')
-  $p = Ac $k; Bak 'bütün ayar dosyaları bozuk' $p $k; Oldur $p
+  $p = Baslat $k; Bak 'bütün ayar dosyaları bozuk' $p $k; Oldur $p
   [IO.File]::WriteAllText("$PWD\LimitWidget\widget.json", '{"side":"top","y":-3,"screen":"\\\\.\\DISPLAY9","scale":50,"hidden":["Claude","Gemini","ChatGPT","yok"]}')
-  $k = Yeni 'limitler'; $p = Ac $k; Bak 'limit ayarı saçma değerler' $p $k @('limitler'); Oldur $p; Remove-Item "$PWD\LimitWidget\widget.json"
+  $k = Yeni 'limitler'; $p = Baslat $k; Bak 'limit ayarı saçma değerler' $p $k @('limitler'); Oldur $p; Remove-Item "$PWD\LimitWidget\widget.json"
   $notlar = [ordered]@{
     'boş dosya' = ''; 'null' = 'null'; 'boş liste' = '[]'; 'yarım' = '[{"Metin":"yar'; 'içinde null' = '[null]'; 'dizi değil' = '{"a":1}'
     'çok uzak' = '[{"Metin":"a","X":1e300,"Y":-1e300,"En":444,"Boy":500}]'; 'boy sıfır' = '[{"Metin":"a","X":10,"Y":10,"En":0,"Boy":-5}]'; 'dev boy' = '[{"Metin":"a","X":10,"Y":10,"En":1e9,"Boy":1e9}]'
@@ -131,18 +131,18 @@ if ($Grup -eq 'dosya') {
     'bozuk tarih' = '[{"Metin":"a","X":10,"Y":10,"En":444,"Boy":500,"SonTarih":"yarın","Hatirlatma":"2026-99-99","Tekrar":-4}]'; 'metin yok' = '[{"X":10,"Y":10,"En":444,"Boy":500}]'
     'bozuk resim' = '[{"Metin":"a","X":10,"Y":10,"En":444,"Boy":500,"Resimler":["yok.png",null],"Cikartmalar":[{"Tur":999,"X":-1e9}]}]'; 'biçim uzun' = '[{"Metin":"a","Bicim":"99999999999","X":10,"Y":10,"En":444,"Boy":500}]'
   }
-  foreach ($a in $notlar.Keys) { $k = Yeni 'pinkie'; [IO.File]::WriteAllText("$k\notlar.json", $notlar[$a]); $p = Ac $k; Bak "notlar.json: $a" $p $k @('pinkie') 8; if ($a -eq 'dev boy' -or $a -eq 'boy sıfır') { Resim "not-$($a -replace '\W')" }; $c = Kapat $p; if (-not $c) { Sonuc 'HATA' "notlar.json: $a" 'kapanmadı' }; Oldur $p }
+  foreach ($a in $notlar.Keys) { $k = Yeni 'pinkie'; [IO.File]::WriteAllText("$k\notlar.json", $notlar[$a]); $p = Baslat $k; Bak "notlar.json: $a" $p $k @('pinkie') 8; if ($a -eq 'dev boy' -or $a -eq 'boy sıfır') { Resim "not-$($a -replace '\W')" }; $c = Kapat $p; if (-not $c) { Sonuc 'HATA' "notlar.json: $a" 'kapanmadı' }; Oldur $p }
   $iyi = '[{"Metin":"önemli","X":300,"Y":60,"En":444,"Boy":500}]'
   $k = Yeni 'pinkie', 'muzik'; [IO.File]::WriteAllText("$k\notlar.json", $iyi); $kilit = [IO.File]::Open("$k\notlar.json", 'Open', 'Read', 'None')
-  $p = Ac $k; Start-Sleep 5; $x = (Pen $p | ForEach-Object { "$_ $($_.Yazi)" }) -join ' '; $kilit.Dispose(); Start-Sleep 3
+  $p = Baslat $k; Start-Sleep 5; $x = (Pen $p | ForEach-Object { "$_ $($_.Yazi)" }) -join ' '; $kilit.Dispose(); Start-Sleep 3
   Sonuc 'BAK' 'not dosyası açılışta kilitli' "$x | dosya: $([IO.File]::ReadAllText("$k\notlar.json"))"; Resim 'kilitli'; Oldur $p
   $k = Yeni 'pinkie'; [IO.File]::WriteAllText("$k\notlar.json", $iyi); (Get-Item "$k\notlar.json").IsReadOnly = $true
-  $p = Ac $k; Bak 'not dosyası salt okunur' $p $k @('pinkie'); (Get-Item "$k\notlar.json" -Force).IsReadOnly = $false; Oldur $p; Sonuc $(if ([IO.File]::ReadAllText("$k\notlar.json").Contains('önemli')) { 'ok' } else { 'HATA' }) 'salt okunur not duruyor' ''
-  $k = Yeni $hepsi; Remove-Item $k -Recurse; $p = Ac $k; Start-Sleep 4; Sonuc 'BAK' 'veri klasörü yok' "kapandı: $($p.HasExited) $(Pen $p)"; Oldur $p
+  $p = Baslat $k; Bak 'not dosyası salt okunur' $p $k @('pinkie'); (Get-Item "$k\notlar.json" -Force).IsReadOnly = $false; Oldur $p; Sonuc $(if ([IO.File]::ReadAllText("$k\notlar.json").Contains('önemli')) { 'ok' } else { 'HATA' }) 'salt okunur not duruyor' ''
+  $k = Yeni $hepsi; Remove-Item $k -Recurse; $p = Baslat $k; Start-Sleep 4; Sonuc 'BAK' 'veri klasörü yok' "kapandı: $($p.HasExited) $(Pen $p)"; Oldur $p
 }
 
 if ($Grup -eq 'masaustu') {
-  $k = Yeni $hepsi; $p = Ac $k; $null = Eksik $p $hepsi; Start-Sleep 2; $once = (Pen $p | Sort-Object Ad) -join ' '
+  $k = Yeni $hepsi; $p = Baslat $k; $null = Eksik $p $hepsi; Start-Sleep 2; $once = (Pen $p | Sort-Object Ad) -join ' '
   foreach ($i in 1..2) {
     Get-Process explorer | Stop-Process -Force; Start-Sleep 2; if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer }; Start-Sleep 8
     Bak "explorer çöktü, yeniden açıldı ($i)" $p $k; $sonra = (Pen $p | Sort-Object Ad) -join ' '; Sonuc $(if ($once -eq $sonra) { 'ok' } else { 'BAK' }) "explorer sonrası yerler ($i)" "$once -> $sonra"
@@ -150,21 +150,21 @@ if ($Grup -eq 'masaustu') {
   Resim 'explorer'; Oldur $p
   # Masaüstü hazır değilken açılır (bilgisayar yeni açılmış)
   Set-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon' -Name AutoRestartShell -Value 0
-  Get-Process explorer | Stop-Process -Force; Start-Sleep 2; $k = Yeni $hepsi; $p = Ac $k; Start-Sleep 5; $x = (Pen $p) -join ' '; Start-Process explorer; Start-Sleep 8
+  Get-Process explorer | Stop-Process -Force; Start-Sleep 2; $k = Yeni $hepsi; $p = Baslat $k; Start-Sleep 5; $x = (Pen $p) -join ' '; Start-Process explorer; Start-Sleep 8
   Bak "masaüstünden önce açıldı (o sırada: $x)" $p $k; (New-Object -ComObject Shell.Application).ToggleDesktop(); Start-Sleep 2; Resim 'masaustu-goster'
   $u = Ustuste (Pen $p); Sonuc $(if ($u) { 'BAK' } else { 'ok' }) 'masaüstünden önce açılınca üst üste' "$u"; Oldur $p
   # Aynı anda beş kez başlatılır: biri kalır
-  $k = Yeni $hepsi; $l = 1..5 | ForEach-Object { Ac $k }; Start-Sleep 6; $kalan = @($l | Where-Object { -not $_.HasExited }); Sonuc $(if ($kalan.Count -eq 1) { 'ok' } else { 'HATA' }) 'aynı anda beş kez başlatıldı' "kalan $($kalan.Count)"; $kalan | ForEach-Object { Oldur $_ }
+  $k = Yeni $hepsi; $l = 1..5 | ForEach-Object { Baslat $k }; Start-Sleep 6; $kalan = @($l | Where-Object { -not $_.HasExited }); Sonuc $(if ($kalan.Count -eq 1) { 'ok' } else { 'HATA' }) 'aynı anda beş kez başlatıldı' "kalan $($kalan.Count)"; $kalan | ForEach-Object { Oldur $_ }
   # Açılırken kapatılır
   foreach ($ms in 100, 300, 600, 900, 1300, 2000) {
-    $k = Yeni $hepsi; [IO.File]::WriteAllText("$k\notlar.json", '[{"Metin":"önemli","X":300,"Y":60,"En":444,"Boy":500}]'); $p = Ac $k; Start-Sleep -Milliseconds $ms
+    $k = Yeni $hepsi; [IO.File]::WriteAllText("$k\notlar.json", '[{"Metin":"önemli","X":300,"Y":60,"En":444,"Boy":500}]'); $p = Baslat $k; Start-Sleep -Milliseconds $ms
     $c = Kapat $p; if (-not $c) { $c = Kapat $p }; $n = [IO.File]::ReadAllText("$k\notlar.json").Contains('önemli'); $g = Gunluk $k
     Sonuc $(if ($c -and $n -and -not $g -and $p.ExitCode -eq 0) { 'ok' } else { 'HATA' }) "açılırken kapatıldı ($ms ms)" "kapandı $c, kod $($p.ExitCode), not duruyor $n $g $(Pen $p | ForEach-Object Yazi)"; Oldur $p
   }
   # Yazarken elektrik kesilir gibi öldürülür
   $k = Yeni 'pinkie'; [IO.File]::WriteAllText("$k\notlar.json", '[{"Metin":"önemli","X":300,"Y":60,"En":444,"Boy":500}]'); $kayip = 0
   foreach ($i in 1..8) {
-    $p = Ac $k; $null = Eksik $p @('pinkie'); $h = (Pen $p | Where-Object Ad -eq 'Pinkie')[0].H; $t = [Diagnostics.Stopwatch]::StartNew()
+    $p = Baslat $k; $null = Eksik $p @('pinkie'); $h = (Pen $p | Where-Object Ad -eq 'Pinkie')[0].H; $t = [Diagnostics.Stopwatch]::StartNew()
     $o = $ae::FromHandle($h).GetCurrentPattern([Windows.Automation.TransformPattern]::Pattern); while ($t.ElapsedMilliseconds -lt 1200 + 77 * $i) { $o.Move(200 + $t.ElapsedMilliseconds % 200, 60) }
     Oldur $p; $f = @("$k\notlar.json", "$k\notlar.json.tmp" | Where-Object { Test-Path $_ })[0]; if (-not [IO.File]::ReadAllText($f).Contains('önemli')) { $kayip++ }
   }
@@ -176,7 +176,7 @@ if ($Grup -eq 'dil') {
     Set-Culture $d
     $k = Yeni $hepsi; [IO.File]::WriteAllText("$k\notlar.json", '[{"Metin":"yarın 15:30 İĞNE\n100,5 + 20 =","X":300,"Y":60,"En":444,"Boy":500,"SonTarih":"2027-01-05","Hatirlatma":"2027-01-05 10:00"}]')
     Set-Content "$k\muzik.txt" '40.5', '300.25', '1', '0', '0'; Set-Content "$k\hava.txt" '700', '30.5', '1', '0', '0', 'Mersin', '36.8', '34.6'
-    $p = Ac $k; Bak "bölge $d" $p $k; Resim "dil-$d"
+    $p = Baslat $k; Bak "bölge $d" $p $k; Resim "dil-$d"
     $h = (Pen $p | Where-Object Ad -eq 'Pinkie')[0].H; $ae::FromHandle($h).GetCurrentPattern([Windows.Automation.TransformPattern]::Pattern).Move(250, 80); Start-Sleep 2; $c = Kapat $p
     $j = [IO.File]::ReadAllText("$k\notlar.json"); Sonuc $(if ($c -and $j.Contains('2027-01-05 10:00') -and $j.Contains('"X":250')) { 'ok' } else { 'HATA' }) "bölge $d kayıt" $j; Oldur $p
     if ($d -in 'tr-TR', 'ar-SA', 'th-TH') { foreach ($t in '.\derle.ps1', '.\LimitWidget\test.ps1') { $o = powershell.exe -NoProfile -ExecutionPolicy Bypass -File $t 2>&1 | Out-String; Sonuc $(if ($LASTEXITCODE) { 'HATA' } else { 'ok' }) "bölge $d $t" $o.Trim().Substring(0, [Math]::Min(500, $o.Trim().Length)) } }
@@ -186,12 +186,12 @@ if ($Grup -eq 'dil') {
 if ($Grup -eq 'yuk') {
   function Olc($p) { $p.Refresh(); "bellek $([int]($p.PrivateMemorySize64 / 1MB)) MB, tutamaç $($p.HandleCount), GDI $([Api]::GetGuiResources($p.Handle, 0)), USER $([Api]::GetGuiResources($p.Handle, 1)), işlemci $([Math]::Round($p.TotalProcessorTime.TotalSeconds, 1)) sn" }
   $uzun = 'Uzun bir satır, içinde https://ornek.com ve yarın 15:30 var. 12 * 3 =\n' * 4000
-  $k = Yeni 'pinkie'; [IO.File]::WriteAllText("$k\notlar.json", '[{"Metin":"' + $uzun + '","X":300,"Y":60,"En":444,"Boy":500}]'); $t = [Diagnostics.Stopwatch]::StartNew(); $p = Ac $k; Bak '4000 satırlık not' $p $k @('pinkie') 40; Sonuc 'BAK' '4000 satır açılış' "$($t.Elapsed.TotalSeconds) sn; $(Olc $p)"; Oldur $p
+  $k = Yeni 'pinkie'; [IO.File]::WriteAllText("$k\notlar.json", '[{"Metin":"' + $uzun + '","X":300,"Y":60,"En":444,"Boy":500}]'); $t = [Diagnostics.Stopwatch]::StartNew(); $p = Baslat $k; Bak '4000 satırlık not' $p $k @('pinkie') 40; Sonuc 'BAK' '4000 satır açılış' "$($t.Elapsed.TotalSeconds) sn; $(Olc $p)"; Oldur $p
   $n = 1..40 | ForEach-Object { '{"Metin":"not ' + $_ + '","X":' + (20 * $_) + ',"Y":' + (5 * $_) + ',"En":444,"Boy":500}' }
-  $k = Yeni $hepsi; [IO.File]::WriteAllText("$k\notlar.json", "[$($n -join ',')]"); $t = [Diagnostics.Stopwatch]::StartNew(); $p = Ac $k; $null = Eksik $p $hepsi 60; while (@(Pen $p | Where-Object Ad -eq 'Pinkie').Count -lt 40 -and $t.Elapsed.TotalSeconds -lt 60) { Start-Sleep -Milliseconds 300 }
+  $k = Yeni $hepsi; [IO.File]::WriteAllText("$k\notlar.json", "[$($n -join ',')]"); $t = [Diagnostics.Stopwatch]::StartNew(); $p = Baslat $k; $null = Eksik $p $hepsi 60; while (@(Pen $p | Where-Object Ad -eq 'Pinkie').Count -lt 40 -and $t.Elapsed.TotalSeconds -lt 60) { Start-Sleep -Milliseconds 300 }
   Sonuc 'BAK' '40 defter açılış' "$($t.Elapsed.TotalSeconds) sn; $(@(Pen $p | Where-Object Ad -eq 'Pinkie').Count) defter; $(Olc $p)"; Bak '40 defter' $p $k; Oldur $p
   # Boşta işlemci ve bellek
-  $k = Yeni $hepsi; $p = Ac $k; $null = Eksik $p $hepsi; Start-Sleep 10; $a = Olc $p; $c = $p.TotalProcessorTime.TotalSeconds; Start-Sleep 60; $p.Refresh(); $b = Olc $p
+  $k = Yeni $hepsi; $p = Baslat $k; $null = Eksik $p $hepsi; Start-Sleep 10; $a = Olc $p; $c = $p.TotalProcessorTime.TotalSeconds; Start-Sleep 60; $p.Refresh(); $b = Olc $p
   Sonuc 'BAK' 'boşta 60 saniye' "işlemci %$([Math]::Round(($p.TotalProcessorTime.TotalSeconds - $c) / 60 * 100, 2)); $a -> $b"
   # Seçim penceresinden aç kapa: sızıntı ve çökme
   Start-Process .\Widgy.exe; Start-Sleep 3; $s = $ae::FromHandle((Pen $p | Where-Object Ad -eq 'Widgy')[0].H)
