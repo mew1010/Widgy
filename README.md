@@ -9,7 +9,7 @@ Windows için masaüstü widget'ları. Program açılınca seçim penceresi geli
 | **Müzik** | Çalan parçanın kapağı, adı ve düğmeleri |
 | **Hava** | Sıcaklık, yağışın saati, önümüzdeki dört saat ve beş gün |
 
-Sürüm: 0.10.0
+Sürüm: 0.11.0
 
 Seçim penceresi sonradan Başlat menüsündeki Widgy'den ya da saatin yanındaki simgeye tıklayınca açılır.
 
@@ -73,9 +73,10 @@ Hava kartı ekranın kenarlarına ve köşelerine de yapışır.
 - Çalan parçanın kapağını, adını ve sanatçısını gösterir; önceki, çal/duraklat, sonraki, karışık çalma ve tekrar düğmeleri vardır.
 - İlerleme çubuğu tıkladığın ya da sürüklediğin yere sarar; oynatıcı süre bildirmiyorsa soluk kalır.
 - Ses çubuğu fare hoparlörün üstüne gelince açılır, hoparlöre tıklayınca ses kapanır. Çubuk oynatıcının kendi sesini ayarlar; oynatıcı Windows'un ses karıştırıcısında bulunamazsa bilgisayarın sesini. Fare tekerleği de sesi değiştirir.
-- Sanatçı adına tıklayınca oynatıcı açılır: Spotify'da sanatçı aranır, öteki oynatıcıların penceresi öne gelir.
+- Sanatçı adına tıklayınca oynatıcı açılır: Spotify'da sanatçı (hesap bağlı değilse arama), öteki oynatıcıların penceresi öne gelir.
 - Dişliden ya da sağ tıkla: boyut, zemin (kapak, siyah, saydam), hep üstte.
-- Spotify, tarayıcı ve Windows'un medya denetimine bildiren öteki oynatıcılarla çalışır. Hesap bağlamak gerekmez, internete çıkmaz.
+- Spotify, tarayıcı ve Windows'un medya denetimine bildiren öteki oynatıcılarla çalışır. Hesap bağlamak gerekmez; Spotify hesabı bağlanmadıkça internete çıkmaz.
+- İsteğe bağlı: dişliden **Spotify hesabını bağla…** Çalan çalma listesinin adı dişlinin altında görünür, tıklayınca şarkıları açılır, seçtiğin çalar. Spotify Premium ve bir kez açılan ücretsiz bir uygulama kaydı ister; adımlar pencerede yazar. Spotify'ın kendi hazırladığı listelerin adı ve şarkıları gelmez. Giriş anahtarı bilgisayarında, Windows hesabına şifreli durur.
 - Masaüstünde durur; sürüklediğin yeri hatırlar. Oynatıcının desteklemediği düğme soluk kalır.
 
 ## Hava

@@ -10,9 +10,9 @@ $old = "eski-{0:yyyyMMddHHmmss}.exe" -f (Get-Date)
 if (Test-Path Widgy.exe) { Move-Item Widgy.exe $old }
 & "$net\csc.exe" /nologo /codepage:65001 /target:winexe /win32icon:widgy.ico /resource:widgy.ico /resource:surum.json /out:Widgy.exe "/lib:$net\WPF" `
     /r:PresentationFramework.dll /r:PresentationCore.dll /r:WindowsBase.dll /r:System.Xaml.dll `
-    /r:System.Runtime.Serialization.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.VisualBasic.dll `
+    /r:System.Runtime.Serialization.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.VisualBasic.dll /r:System.Security.dll `
     /r:$winmd\Windows.Foundation.winmd /r:$winmd\Windows.Media.winmd /r:$winmd\Windows.Storage.winmd /r:$winmd\Windows.Devices.winmd `
-    /r:System.Runtime.dll /r:System.Runtime.WindowsRuntime.dll /r:System.Runtime.InteropServices.WindowsRuntime.dll Notlar.cs Sahne.cs Yazi.cs Simge.cs Aktar.cs Ekler.cs Esitle.cs Akilli.cs Ses.cs Yapraklar.cs Sablon.cs Cikartma.cs Widgy.cs Limitler.cs Muzik.cs Hava.cs SesDuzeyi.cs Miknatis.cs Guncelle.cs
+    /r:System.Runtime.dll /r:System.Runtime.WindowsRuntime.dll /r:System.Runtime.InteropServices.WindowsRuntime.dll Notlar.cs Sahne.cs Yazi.cs Simge.cs Aktar.cs Ekler.cs Esitle.cs Akilli.cs Ses.cs Yapraklar.cs Sablon.cs Cikartma.cs Widgy.cs Limitler.cs Muzik.cs Spotify.cs Hava.cs SesDuzeyi.cs Miknatis.cs Guncelle.cs
 if ($LASTEXITCODE) {
     if (Test-Path $old) { Move-Item -Force $old Widgy.exe }
     throw 'Build failed'
@@ -195,6 +195,11 @@ try {
     # Artist click: Spotify gets a search address, other players none (their own window opens).
     $mw = $asm.GetType('MuzikWidget')
     if ($mw::SpotifyAdresi('Spotify.exe', 'A & B') -ne 'spotify:search:A%20%26%20B' -or $mw::SpotifyAdresi('MSEdge', 'A')) { throw 'Artist address failed' }
+    # Spotify: only playlists have songs to show; the PKCE hash matches the example in RFC 7636.
+    $sp = $asm.GetType('SpotifyHesabi')
+    if ($sp::ListeNo('spotify:playlist:37i9dQ') -ne '37i9dQ' -or $sp::ListeNo('spotify:user:a:playlist:x1') -ne 'x1' -or $sp::ListeNo('spotify:album:x1') -or $sp::ListeNo('spotify:playlist:x/../y') -or $sp::ListeNo($null)) { throw 'Playlist address failed' }
+    if (-not $sp::Begenilen('spotify:user:a:collection') -or $sp::Begenilen('spotify:album:x')) { throw 'Liked songs failed' }
+    if ($sp::Ozet('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk') -ne 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM') { throw 'PKCE failed' }
     # Magnet: snaps to a near edge and lines up the ends; far or overlapping widgets are left alone.
     $mk = $asm.GetType('Miknatis')
     $r = { param($x, $y, $w, $h) New-Object Windows.Rect $x, $y, $w, $h }

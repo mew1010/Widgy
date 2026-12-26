@@ -126,6 +126,47 @@ jobs:
           Bekle 'büyük kart' { Bul 'Çalan bir şey yok' }; Start-Sleep 1; Resim 'muzik-buyuk'
           if ([Math]::Abs((Kart).Current.BoundingRectangle.Width - 350) -gt 2) { throw "boyut uygulanmadı: $((Kart).Current.BoundingRectangle)" }
           $w | Stop-Process -Force; Start-Sleep 1
+          # Spotify hesabı: sahte sunucuyla giriş, liste adı, şarkı seçme. Spotify.exe adlı sahte oynatıcı Windows'a "Spotify.exe" diye görünür.
+          & "$net\csc.exe" /nologo /codepage:65001 /out:SahteSpotify.exe test\SahteSpotify.cs
+          if ($LASTEXITCODE) { throw 'SahteSpotify derlenemedi' }
+          $sahte = Start-Process .\SahteSpotify.exe -PassThru -NoNewWindow -RedirectStandardOutput "$PWD\spotify-istek.txt"
+          $env:WIDGY_SPOTIFY_DENEME = 'http://127.0.0.1:43118'
+          Copy-Item Calar.exe Spotify.exe
+          $c = Start-Process .\Spotify.exe -ArgumentList "`"$PWD\kapak.png`"" -PassThru -WindowStyle Minimized
+          Set-Content "$veri\muzik.txt" '100', '100', '1', '0', '0'
+          function Istekler { $f = [IO.File]::Open("$PWD\spotify-istek.txt", 'Open', 'Read', 'ReadWrite'); try { (New-Object IO.StreamReader $f).ReadToEnd() } finally { $f.Dispose() } }
+          function Her($ad) {   # kartta, menüde, açılır kutuda ya da pencerede
+            $ara = New-Object Windows.Automation.PropertyCondition $ae::NameProperty, $ad
+            foreach ($p in $masa.FindAll('Children', (New-Object Windows.Automation.PropertyCondition $ae::ProcessIdProperty, $w.Id))) { $o = $p.FindFirst('Descendants', $ara); if ($o) { return $o } }
+            $k = Kart; if ($k) { $k.FindFirst('Descendants', $ara) }
+          }
+          function Tikla($o) {
+            $k = $o.Current.BoundingRectangle; [void][Win.Api]::SetCursorPos($k.Left + $k.Width / 2, $k.Top + $k.Height / 2); Start-Sleep -Milliseconds 300
+            [Win.Api]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [Win.Api]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+          }
+          $w = Start-Process .\Widgy.exe -ArgumentList '--autostart', "`"$veri`"" -PassThru
+          Bekle 'Spotify parçası' { Bul 'Deneme parçası 1' }
+          Bas 'Ayarlar'; Bekle 'bağlama ögesi' { Her 'Spotify hesabını bağla…' }; Tikla (Her 'Spotify hesabını bağla…')
+          Bekle 'bağlama penceresi' { Her 'Client ID' }; Start-Sleep 1; Resim 'spotify-bagla'
+          (Her 'Client ID').GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue('0123456789abcdef0123456789abcdef')
+          (Her 'Bağlan').GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+          Bekle 'liste adı' { Bul 'Çalma listesi: Gece sürüşü' }
+          (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 1; Resim 'spotify-liste'
+          if ((Get-Content "$veri\spotify.txt" -Raw) -match 'y[12]\b') { throw 'anahtar şifresiz yazıldı' }
+          Tikla (Bul 'Çalma listesi: Gece sürüşü'); Bekle 'şarkılar' { Her 'Liste şarkısı 2, Örnek Sanatçı' }; Start-Sleep 1; Resim 'spotify-sarkilar'
+          $liste = (Her 'Şarkılar').GetCurrentPattern([Windows.Automation.ScrollPattern]::Pattern)
+          $liste.SetScrollPercent(-1, 100); Bekle 'ikinci elli' { (Istekler).Contains('offset=50') }
+          Start-Sleep 1; $liste.SetScrollPercent(-1, 0); Bekle 'başa dönsün' { Her 'Liste şarkısı 2, Örnek Sanatçı' }
+          Tikla (Her 'Liste şarkısı 2, Örnek Sanatçı'); Bekle 'seçilen çalsın' { (Istekler) -match 'PUT /me/player/play .*playlist:L1.*track:p2"' }
+          Bekle 'kutu kapansın' { -not (Her 'Liste şarkısı 2, Örnek Sanatçı') }
+          # Yeniden açılınca bağlı kalır, kaldırınca iz kalmaz
+          $w | Stop-Process -Force; Start-Sleep 1
+          $w = Start-Process .\Widgy.exe -ArgumentList '--autostart', "`"$veri`"" -PassThru
+          Bekle 'bağlı açılsın' { Bul 'Çalma listesi: Gece sürüşü' }
+          Bas 'Ayarlar'; Bekle 'kaldırma ögesi' { Her 'Spotify bağlantısını kaldır' }; Tikla (Her 'Spotify bağlantısını kaldır')
+          Bekle 'liste adı gitsin' { -not (Bul 'Çalma listesi: Gece sürüşü') }
+          if (Test-Path "$veri\spotify.txt") { throw 'bağlantı dosyası kaldı' }
+          $w, $c, $sahte | Stop-Process -Force; Start-Sleep 1
 
       - name: Hava
         run: |

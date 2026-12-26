@@ -1,6 +1,8 @@
 {
-  "surum": "0.10.0",
+  "surum": "0.11.0",
   "yenilikler": [
+    "Müzik: Spotify hesabını bağlayınca çalan liste kartta yazıyor, tıklayınca listeden şarkı seçiliyor (dişliden bağlanır)",
+    "Müzik: sanatçı adına tıklayınca oynatıcı açılıyor",
     "Yeni widget: Hava. Sıcaklık, yağmurun ne zaman başlayacağı, önümüzdeki saatler ve beş gün",
     "Limitler ve Müzik: öteki ekranda tam ekran oyun ya da video açıkken kaybolmuyor",
     "Limitler: hep saydam zeminli kenar çubuğu; stil, zemin, yenileme ve sıfırlanma ayarları kalktı (dakikada bir yenilenir, kalan süre yazar)",

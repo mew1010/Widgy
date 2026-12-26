@@ -23,6 +23,7 @@ using Calma = Windows.Media.Control.GlobalSystemMediaTransportControlsSessionPla
 
 // Müzik: çalan parçanın kapağı, adı ve düğmeleri. Bilgi Windows'un medya denetiminden gelir;
 // Spotify, tarayıcı ya da oraya bildiren başka bir oynatıcı olabilir. Hesap ve internet gerekmez.
+// Spotify hesabı bağlanırsa (Spotify.cs) çalan liste ve şarkıları da gelir.
 public class MuzikWidget : Window, IMiknatisli
 {
     static readonly double[] boylar = { 0.85, 1, 1.25 };
@@ -34,7 +35,7 @@ public class MuzikWidget : Window, IMiknatisli
     readonly Border taban, zemin, perde, kapak;
     readonly UIElement nota;
     readonly TextBlock parca, sanatci;
-    readonly Button geri, cal, ileri, karistir, tekrar, hoparlor, disli, sanatciAc;
+    readonly Button geri, cal, ileri, karistir, tekrar, hoparlor, disli, sanatciAc, listeAc;
     readonly Slider ses, sure;
     readonly TextBlock gecen, toplam;
     readonly FrameworkElement sesYeri, sesIci;
@@ -53,12 +54,26 @@ public class MuzikWidget : Window, IMiknatisli
     Yonetici yonetici;
     Oturum oturum;
     bool caliyor, kapandi;
+    // Spotify hesabı. Liste: çalan çalma listesinin adresi; çalmıyorsa null.
+    readonly string spotifyDosyasi;
+    readonly TextBlock listeAdi, listeDurum;
+    readonly StackPanel yazilar;
+    readonly Popup listeKutusu;
+    readonly ListBox sarkilar;
+    readonly DispatcherTimer spotifyBekle = new DispatcherTimer();
+    SpotifyHesabi hesap;
+    SpotifyPenceresi baglama;
+    string liste, calanParca, sanatciAdresi;
+    int spotifySira, acilis, alinan; // acilis: kutunun kaçıncı açılışı, eskisinin şarkıları eklenmez
+    bool yukleniyor, sonu;
     int sira; // en son okuma; eskisi geç biterse yazılmaz
 
     public MuzikWidget(Uygulama app, string ayarDosyasi)
     {
         this.app = app;
         this.ayarDosyasi = ayarDosyasi;
+        spotifyDosyasi = Path.Combine(Path.GetDirectoryName(ayarDosyasi), "spotify.txt");
+        hesap = new SpotifyHesabi(spotifyDosyasi);
         AyarOku();
         Title = "Müzik";
         WindowStyle = WindowStyle.None;
@@ -82,6 +97,34 @@ public class MuzikWidget : Window, IMiknatisli
         sanatci = (TextBlock)kok.FindName("sanatci");
         sanatciAc = (Button)kok.FindName("sanatciAc");
         sanatciAc.Click += (s, e) => UygulamaAc();
+        listeAc = (Button)kok.FindName("listeAc");
+        listeAdi = (TextBlock)kok.FindName("listeAdi");
+        listeDurum = (TextBlock)kok.FindName("listeDurum");
+        yazilar = (StackPanel)kok.FindName("yazilar");
+        listeKutusu = (Popup)kok.FindName("listeKutusu");
+        sarkilar = (ListBox)kok.FindName("sarkilar");
+        listeAc.Click += (s, e) => { if (hesap.Bagli) SarkilariAc(); else SpotifyBagla(); };
+        // Açıkken düğmeye basmak yalnız kapatsın, yeniden açmasın.
+        listeKutusu.Opened += (s, e) => listeAc.IsHitTestVisible = false;
+        listeKutusu.Closed += (s, e) => Dispatcher.BeginInvoke(new Action(() => listeAc.IsHitTestVisible = true), DispatcherPriority.Background);
+        var listeIci = (Border)listeKutusu.Child; // kutudan kart sürüklenmesin, ses değişmesin
+        listeIci.MouseLeftButtonDown += (s, e) => e.Handled = true;
+        listeIci.MouseRightButtonUp += (s, e) => e.Handled = true;
+        listeIci.MouseWheel += (s, e) => e.Handled = true;
+        sarkilar.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((s, e) => { if (e.VerticalOffset + e.ViewportHeight > e.ExtentHeight - 10) SarkilariYukle(); }));
+        sarkilar.PreviewMouseLeftButtonUp += (s, e) =>
+        {
+            var o = ItemsControl.ContainerFromElement(sarkilar, (DependencyObject)e.OriginalSource) as ListBoxItem;
+            if (o != null) SarkiCal((SpotifyParca)o.Content);
+        };
+        sarkilar.KeyDown += (s, e) =>
+        {
+            if (e.Key == Key.Escape) listeKutusu.IsOpen = false;
+            else if (e.Key == Key.Enter && sarkilar.SelectedItem != null) SarkiCal((SpotifyParca)sarkilar.SelectedItem);
+            else return;
+            e.Handled = true;
+        };
+        spotifyBekle.Tick += (s, e) => SpotifyOku();
         geri = (Button)kok.FindName("geri");
         cal = (Button)kok.FindName("cal");
         ileri = (Button)kok.FindName("ileri");
@@ -136,7 +179,7 @@ public class MuzikWidget : Window, IMiknatisli
         SystemParameters.StaticPropertyChanged += EkranDegisti;
         saat.Tick += (s, e) => Saat();
         saat.Start();
-        Closed += (s, e) => { kapandi = true; saat.Stop(); sesKapat.Stop(); sesKutusu.IsOpen = false; SystemParameters.StaticPropertyChanged -= EkranDegisti; Birak(); if (yonetici != null) yonetici.CurrentSessionChanged -= OturumDegisti; };
+        Closed += (s, e) => { kapandi = true; saat.Stop(); sesKapat.Stop(); spotifyBekle.Stop(); sesKutusu.IsOpen = listeKutusu.IsOpen = false; if (baglama != null) baglama.Close(); SystemParameters.StaticPropertyChanged -= EkranDegisti; Birak(); if (yonetici != null) yonetici.CurrentSessionChanged -= OturumDegisti; };
         Baglan();
     }
 
@@ -212,6 +255,7 @@ public class MuzikWidget : Window, IMiknatisli
         secenek("Zemin", new[] { "Kapak", "Siyah", "Saydam" }, arka, i => arka = i);
         menu.Items.Add(NotPenceresi.Oge("Hep üstte", () => { ustte = !ustte; AyarYaz(); GorunumYaz(); }, ustte));
         menu.Items.Add(new Separator());
+        menu.Items.Add(hesap.Bagli ? NotPenceresi.Oge("Spotify bağlantısını kaldır", SpotifyBirak) : NotPenceresi.Oge("Spotify hesabını bağla…", SpotifyBagla));
         menu.Items.Add(NotPenceresi.Oge("Widget seç…", app.SecimAc));
         menu.Items.Add(NotPenceresi.Oge("Müzik'i kapat", () => app.Sec(app.Widgetlar.First(w => w.Kod == "muzik"), false)));
         menu.IsOpen = true;
@@ -369,6 +413,7 @@ public class MuzikWidget : Window, IMiknatisli
     {
         int no = ++sira;
         var o = oturum;
+        SpotifySor(1.5);
         string ad = null, kim = null;
         MemoryStream resim = null;
         try
@@ -480,18 +525,18 @@ public class MuzikWidget : Window, IMiknatisli
     [DllImport("user32.dll")] static extern bool IsIconic(IntPtr p);
     [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr p, int nasil);
 
-    // shortcut: Windows sanatçının Spotify kimliğini vermez, arama açılır; hesap bağlanırsa doğrudan sanatçı sayfası.
+    // Windows sanatçının Spotify kimliğini vermez; hesap bağlı değilse arama açılır.
     public static string SpotifyAdresi(string uygulama, string kim)
     {
         return SesDuzeyi.AyniProgram(uygulama, "Spotify") ? "spotify:search:" + Uri.EscapeDataString(kim) : null;
     }
 
-    // Spotify'da sanatçı aranır; başka oynatıcının açık penceresi öne gelir, penceresi yoksa uygulama başlatılır.
+    // Spotify'da sanatçı açılır; başka oynatıcının açık penceresi öne gelir, penceresi yoksa uygulama başlatılır.
     void UygulamaAc()
     {
         try
         {
-            string uygulama = oturum.SourceAppUserModelId, adres = SpotifyAdresi(uygulama, sanatci.Text);
+            string uygulama = oturum.SourceAppUserModelId, adres = sanatciAdresi ?? SpotifyAdresi(uygulama, sanatci.Text);
             if (adres == null)
             {
                 var p = Process.GetProcesses().FirstOrDefault(x => SesDuzeyi.AyniProgram(uygulama, x.ProcessName) && x.MainWindowHandle != IntPtr.Zero);
@@ -506,6 +551,135 @@ public class MuzikWidget : Window, IMiknatisli
             using (Process.Start(adres)) { }
         }
         catch (Exception) { } // Oynatıcı o an kapandı ya da Windows onu başlatamıyor.
+    }
+
+    // ---- Spotify hesabı ----
+
+    bool SpotifyMi() { try { return oturum != null && SesDuzeyi.AyniProgram(oturum.SourceAppUserModelId, "Spotify"); } catch (Exception) { return false; } }
+
+    // Parça değişince sorulur; Spotify'ın sunucusu biraz geriden gelir, o yüzden hemen değil.
+    void SpotifySor(double saniye)
+    {
+        spotifySira++;
+        spotifyBekle.Stop();
+        sanatciAdresi = calanParca = null;
+        if (hesap.Kimlik == null || !SpotifyMi()) { ListeYaz(null, null); return; }
+        spotifyBekle.Interval = TimeSpan.FromSeconds(saniye);
+        spotifyBekle.Start();
+    }
+
+    async void SpotifyOku()
+    {
+        spotifyBekle.Stop();
+        int no = spotifySira, hata = -1;
+        var h = hesap;
+        string eski = liste, eskiAd = listeAdi.Text, ad = null, baglam = null;
+        SpotifyDurum d = null;
+        try
+        {
+            d = await Task.Run(() => h.Durum());
+            baglam = d == null || d.Baglam == null ? null : d.Baglam.Adres;
+            ad = baglam != null && baglam == eski ? eskiAd : await Task.Run(() => h.ListeAdi(baglam));
+        }
+        catch (SpotifyHatasi x) { hata = x.Kod; }
+        catch (Exception) { hata = 0; } // Yarım kalan ya da anlaşılmayan yanıt.
+        if (kapandi || no != spotifySira) return;
+        if (hata == 401) { ListeYaz(null, "Spotify'a yeniden bağlan"); return; }
+        ListeYaz(ad == null ? null : baglam, ad);
+        if (hata == 0 || hata >= 429) { spotifyBekle.Interval = TimeSpan.FromSeconds(30); spotifyBekle.Start(); }
+        if (d == null || d.Parca == null || d.Parca.Ad != parca.Text) return;
+        calanParca = d.Parca.Adres;
+        string s = d.Parca.Sanatcilar == null || d.Parca.Sanatcilar.Count == 0 ? null : d.Parca.Sanatcilar[0].Adres;
+        if (System.Text.RegularExpressions.Regex.IsMatch(s ?? "", "^spotify:artist:[A-Za-z0-9]+$")) sanatciAdresi = s;
+    }
+
+    // Kart büyümesin diye liste adı üçüncü satıra sığar, öteki iki satır yukarı kayar.
+    void ListeYaz(string adres, string ad)
+    {
+        if (adres != liste) listeKutusu.IsOpen = false;
+        liste = adres;
+        listeAdi.Text = ad ?? "";
+        listeAc.ToolTip = ad;
+        System.Windows.Automation.AutomationProperties.SetName(listeAc, adres == null ? ad ?? "" : "Çalma listesi: " + ad);
+        listeAc.Visibility = ad == null ? Visibility.Collapsed : Visibility.Visible;
+        yazilar.VerticalAlignment = ad == null ? VerticalAlignment.Center : VerticalAlignment.Top;
+    }
+
+    void SarkilariAc()
+    {
+        if (liste == null) return;
+        acilis++;
+        alinan = 0;
+        yukleniyor = sonu = false;
+        sarkilar.Items.Clear();
+        listeKutusu.IsOpen = true;
+        sarkilar.Focus();
+        SarkilariYukle();
+    }
+
+    void ListeDurumu(string yazi)
+    {
+        listeDurum.Text = yazi ?? "";
+        listeDurum.Visibility = yazi == null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    // Elli elli gelir, sona yaklaşınca sürer.
+    async void SarkilariYukle()
+    {
+        if (yukleniyor || sonu || !listeKutusu.IsOpen) return;
+        yukleniyor = true;
+        int no = acilis, bas = alinan;
+        var h = hesap;
+        string adres = liste, hata = null;
+        SpotifySayfasi g = null;
+        if (bas == 0) ListeDurumu("Yükleniyor…");
+        try { g = await Task.Run(() => h.Sarkilar(adres, bas)); }
+        catch (SpotifyHatasi x) { hata = x.Kod == 403 || x.Kod == 404 ? "Spotify bu listenin şarkılarını vermiyor" : "Şarkılar alınamadı"; }
+        catch (Exception) { hata = "Şarkılar alınamadı"; }
+        if (kapandi || no != acilis) return;
+        yukleniyor = false;
+        alinan += SpotifyHesabi.SayfaBoyu;
+        sonu = g == null || alinan >= g.Toplam;
+        ListeDurumu(hata);
+        if (g == null || g.Satirlar == null) return;
+        // Listeden kalkmış şarkının yeri boş gelir.
+        foreach (var p in g.Satirlar.Select(x => x == null ? null : x.Yeni ?? x.Eski).Where(x => x != null && x.Adres != null))
+        {
+            p.Calan = p.Adres == calanParca;
+            sarkilar.Items.Add(p);
+        }
+        if (sarkilar.Items.Count == 0 && sonu) ListeDurumu("Bu listede şarkı yok");
+    }
+
+    async void SarkiCal(SpotifyParca p)
+    {
+        var h = hesap;
+        int no = acilis;
+        string adres = liste, hata = null;
+        if (adres == null) return;
+        try { await Task.Run(() => h.Cal(adres, p.Adres)); }
+        catch (SpotifyHatasi x) { hata = x.Kod == 403 ? "Spotify izin vermedi (Premium gerekir)" : x.Kod == 404 ? "Spotify'da açık oynatıcı bulunamadı" : "Şarkı başlatılamadı"; }
+        catch (Exception) { hata = "Şarkı başlatılamadı"; }
+        if (kapandi || no != acilis) return;
+        if (hata == null) listeKutusu.IsOpen = false;
+        else ListeDurumu(hata);
+    }
+
+    void SpotifyBagla()
+    {
+        if (baglama != null) { baglama.Activate(); return; }
+        baglama = new SpotifyPenceresi(hesap, () => SpotifySor(0));
+        baglama.Closed += (s, e) => baglama = null;
+        baglama.Show();
+        baglama.Activate();
+    }
+
+    void SpotifyBirak()
+    {
+        try { hesap.Birak(); }
+        catch (Exception) { app.Balon(5000, "Spotify bağlantısı kaldırılamadı", "Şu dosyayı elle sil: " + spotifyDosyasi, WF.ToolTipIcon.Warning); }
+        hesap = new SpotifyHesabi(spotifyDosyasi);
+        SpotifySor(0);
     }
 
     // Windows'un içindeki derleyici, Windows işlemlerini doğrudan await edemiyor.
@@ -570,7 +744,8 @@ public class MuzikWidget : Window, IMiknatisli
           <Border x:Name='kapak' CornerRadius='8'/>
         </Grid>
         <Button x:Name='disli' DockPanel.Dock='Right' Style='{StaticResource dugme}' Width='26' Height='26' Foreground='#C8C8CE' VerticalAlignment='Top' Margin='6,-3,-3,0' ToolTip='Ayarlar' AutomationProperties.Name='Ayarlar'/>
-        <StackPanel VerticalAlignment='Center'>
+        <Grid>
+        <StackPanel x:Name='yazilar' VerticalAlignment='Center'>
           <TextBlock x:Name='parca' FontSize='16' FontWeight='SemiBold' TextTrimming='CharacterEllipsis'/>
           <Button x:Name='sanatciAc' HorizontalAlignment='Left' Margin='0,2,0,0' Cursor='Hand' FocusVisualStyle='{x:Null}'>
             <Button.Template><ControlTemplate TargetType='Button'><Border Background='#01000000'><ContentPresenter/></Border></ControlTemplate></Button.Template>
@@ -582,6 +757,46 @@ public class MuzikWidget : Window, IMiknatisli
             </TextBlock>
           </Button>
         </StackPanel>
+        <Button x:Name='listeAc' Visibility='Collapsed' HorizontalAlignment='Right' VerticalAlignment='Bottom' Margin='0,0,-29,-2' Cursor='Hand' Foreground='#D6D6DB' FocusVisualStyle='{x:Null}'>
+          <Button.Template><ControlTemplate TargetType='Button'>
+            <Border x:Name='k' Background='#01000000' CornerRadius='6' Padding='6,1'><ContentPresenter/></Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='k' Property='Background' Value='#30A0A0A0'/></Trigger>
+              <Trigger Property='IsKeyboardFocused' Value='True'><Setter TargetName='k' Property='Background' Value='#30A0A0A0'/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate></Button.Template>
+          <DockPanel>
+            <Path DockPanel.Dock='Right' Data='M0,0L3.5,3.5L7,0' Stroke='#D6D6DB' StrokeThickness='1.5' VerticalAlignment='Center' Margin='5,2,0,0'/>
+            <TextBlock x:Name='listeAdi' FontSize='11.5' TextTrimming='CharacterEllipsis'/>
+          </DockPanel>
+        </Button>
+        <Popup x:Name='listeKutusu' PlacementTarget='{Binding ElementName=listeAc}' Placement='Bottom' StaysOpen='False' AllowsTransparency='True' PopupAnimation='Fade'>
+          <Border Width='256' Background='#1E1F23' BorderBrush='#33FFFFFF' BorderThickness='1' CornerRadius='12' Padding='6' TextElement.Foreground='White'>
+            <DockPanel>
+              <TextBlock x:Name='listeDurum' DockPanel.Dock='Top' FontSize='12' Foreground='#D6D6DB' TextWrapping='Wrap' Margin='10,6'/>
+              <ListBox x:Name='sarkilar' MaxHeight='320' Background='Transparent' BorderThickness='0' Padding='0' Foreground='White' ScrollViewer.HorizontalScrollBarVisibility='Disabled' AutomationProperties.Name='Şarkılar'>
+                <ListBox.ItemTemplate><DataTemplate>
+                  <StackPanel>
+                    <TextBlock x:Name='ad' Text='{Binding Ad}' FontSize='13' TextTrimming='CharacterEllipsis'/>
+                    <TextBlock Text='{Binding Kim}' FontSize='11' Foreground='#B2B2B8' TextTrimming='CharacterEllipsis'/>
+                  </StackPanel>
+                  <DataTemplate.Triggers><DataTrigger Binding='{Binding Calan}' Value='True'><Setter TargetName='ad' Property='Foreground' Value='#1ED760'/></DataTrigger></DataTemplate.Triggers>
+                </DataTemplate></ListBox.ItemTemplate>
+                <ListBox.ItemContainerStyle><Style TargetType='ListBoxItem'>
+                  <Setter Property='Cursor' Value='Hand'/><Setter Property='FocusVisualStyle' Value='{x:Null}'/>
+                  <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='ListBoxItem'>
+                    <Border x:Name='k' Background='Transparent' CornerRadius='7' Padding='10,4,10,5'><ContentPresenter/></Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='k' Property='Background' Value='#14FFFFFF'/></Trigger>
+                      <Trigger Property='IsSelected' Value='True'><Setter TargetName='k' Property='Background' Value='#24FFFFFF'/></Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate></Setter.Value></Setter>
+                </Style></ListBox.ItemContainerStyle>
+              </ListBox>
+            </DockPanel>
+          </Border>
+        </Popup>
+        </Grid>
       </DockPanel>
       <DockPanel Margin='0,8,0,0'>
         <TextBlock x:Name='gecen' MinWidth='30' FontSize='11' Foreground='#D6D6DB' VerticalAlignment='Center'/>

@@ -43,7 +43,7 @@ public partial class Uygulama
     string VeriKlasoru { get { return Path.GetDirectoryName(Path.GetFullPath(secimYolu)); } }
 
     // Bütün bildirimler buradan geçer: tıklanınca neyin açılacağını en son gösterilen belirler.
-    void Balon(int sure, string baslik, string yazi, WF.ToolTipIcon simge, bool guncelleme = false)
+    public void Balon(int sure, string baslik, string yazi, WF.ToolTipIcon simge, bool guncelleme = false)
     {
         balonGuncelleme = guncelleme;
         tepsi.ShowBalloonTip(sure, baslik, string.IsNullOrEmpty(yazi) ? baslik : yazi, simge);
