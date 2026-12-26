@@ -9,7 +9,7 @@ Windows için masaüstü widget'ları. Program açılınca seçim penceresi geli
 | **Müzik** | Çalan parçanın kapağı, adı ve düğmeleri |
 | **Hava** | Sıcaklık, yağışın saati, önümüzdeki dört saat ve beş gün |
 
-Sürüm: 0.11.0
+Sürüm: 0.11.1
 
 Seçim penceresi sonradan Başlat menüsündeki Widgy'den ya da saatin yanındaki simgeye tıklayınca açılır.
 

@@ -1,6 +1,7 @@
 {
-  "surum": "0.11.0",
+  "surum": "0.11.1",
   "yenilikler": [
+    "Limitler: Claude, Gemini ve ChatGPT simgeleri kendi renklerinde",
     "Müzik: Spotify hesabını bağlayınca çalan liste kartta yazıyor, tıklayınca listeden şarkı seçiliyor (dişliden bağlanır)",
     "Müzik: sanatçı adına tıklayınca oynatıcı açılıyor",
     "Ekran çıkarılınca ya da çözünürlük değişince defterler görünür yere geliyor",
