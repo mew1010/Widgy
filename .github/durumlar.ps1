@@ -161,7 +161,7 @@ if ($Grup -eq 'masaustu') {
   Get-Process explorer | Stop-Process -Force; Start-Sleep 2; $k = Yeni $hepsi; $p = Baslat $k; Start-Sleep 5; $x = (Pen $p) -join ' '; Start-Process explorer; Start-Sleep 8
   Bak "masaüstünden önce açıldı (o sırada: $x)" $p $k; 
   # Sahibi masaüstü olan pencereyi "Masaüstünü göster" gizlemez
-  $m = [Api]::FindWindow('Progman', $null); $bagsiz = @(Pen $p | Where-Object { $_.Ad -in 'Müzik', 'Hava', 'Limitler' -and [Api]::GetWindow($_.H, 4) -ne $m } | ForEach-Object Ad)
+  $m = [Api]::FindWindow('Progman', [NullString]::Value); $bagsiz = @(Pen $p | Where-Object { $_.Ad -in 'Müzik', 'Hava', 'Limitler' -and [Api]::GetWindow($_.H, 4) -ne $m } | ForEach-Object Ad)
   Sonuc $(if ($bagsiz -or $m -eq [IntPtr]::Zero) { 'HATA' } else { 'ok' }) 'masaüstüne bağlandılar' "bağsız: $bagsiz"
   $u = Ustuste (Pen $p); Sonuc $(if ($u) { 'BAK' } else { 'ok' }) 'masaüstünden önce açılınca üst üste' "$u"; Oldur $p
   # Aynı anda beş kez başlatılır: biri kalır
