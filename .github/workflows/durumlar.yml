@@ -1,0 +1,26 @@
+name: Durumlar
+
+# Widgy alışılmadık durumlarda denenir (.github/durumlar.ps1): ekran, bozuk dosya, masaüstü, dil, yük. Uzun sürer; yalnız betik değişince ya da elle çalışır.
+on:
+  push:
+    paths: [ '.github/durumlar.ps1', '.github/workflows/durumlar.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  durum:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        grup: [ ekran, dosya, masaustu, dil, yuk ]
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - run: .\derle.ps1 -BuildOnly
+      - run: .\.github\durumlar.ps1 ${{ matrix.grup }}
