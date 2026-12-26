@@ -85,6 +85,11 @@ function Resim($ad) {
   $bmp.Save($m, $c, $a); $t = [Convert]::ToBase64String($m.ToArray())
   Write-Host "RESIM $ad BASLA"; for ($i = 0; $i -lt $t.Length; $i += 4000) { Write-Host "RES:$($t.Substring($i, [Math]::Min(4000, $t.Length - $i)))" }; Write-Host "RESIM $ad BITTI"
 }
+# Sahibi masaüstü olan pencereyi "Masaüstünü göster" gizlemez.
+function Bag($ne, $p) {
+  $m = [Api]::FindWindow('Progman', [NullString]::Value); $l = @(Pen $p | Where-Object Ad -in 'Müzik', 'Hava', 'Limitler' | ForEach-Object { [pscustomobject]@{ Ad = $_.Ad; Sahip = [Api]::GetWindow($_.H, 4) } })
+  Sonuc $(if ($m -eq [IntPtr]::Zero -or @($l | Where-Object Sahip -ne $m)) { 'HATA' } else { 'ok' }) "$ne masaüstüne bağlı" "masaüstü $m; $(($l | ForEach-Object { "$($_.Ad) $($_.Sahip)" }) -join ', ')"
+}
 function Ustuste($pen) {
   $w = @($pen | Where-Object { $adlar.Values -contains $_.Ad })
   foreach ($i in 0..($w.Count - 1)) { foreach ($j in ($i + 1)..($w.Count)) { if ($j -lt $w.Count) {
@@ -150,7 +155,7 @@ if ($Grup -eq 'dosya') {
 }
 
 if ($Grup -eq 'masaustu') {
-  $k = Yeni $hepsi; $p = Baslat $k; $null = Eksik $p $hepsi; Start-Sleep 2; $once = (Pen $p | Sort-Object Ad) -join ' '
+  $k = Yeni $hepsi; $p = Baslat $k; $null = Eksik $p $hepsi; Start-Sleep 2; Bag 'olağan açılan' $p; $once = (Pen $p | Sort-Object Ad) -join ' '
   foreach ($i in 1..2) {
     Get-Process explorer | Stop-Process -Force; Start-Sleep 2; if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer }; Start-Sleep 8
     Bak "explorer çöktü, yeniden açıldı ($i)" $p $k; $sonra = (Pen $p | Sort-Object Ad) -join ' '; Sonuc $(if ($once -eq $sonra) { 'ok' } else { 'BAK' }) "explorer sonrası yerler ($i)" "$once -> $sonra"
@@ -160,9 +165,7 @@ if ($Grup -eq 'masaustu') {
   Set-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon' -Name AutoRestartShell -Value 0
   Get-Process explorer | Stop-Process -Force; Start-Sleep 2; $k = Yeni $hepsi; $p = Baslat $k; Start-Sleep 5; $x = (Pen $p) -join ' '; Start-Process explorer; Start-Sleep 8
   Bak "masaüstünden önce açıldı (o sırada: $x)" $p $k; 
-  # Sahibi masaüstü olan pencereyi "Masaüstünü göster" gizlemez
-  $m = [Api]::FindWindow('Progman', [NullString]::Value); $bagsiz = @(Pen $p | Where-Object { $_.Ad -in 'Müzik', 'Hava', 'Limitler' -and [Api]::GetWindow($_.H, 4) -ne $m } | ForEach-Object Ad)
-  Sonuc $(if ($bagsiz -or $m -eq [IntPtr]::Zero) { 'HATA' } else { 'ok' }) 'masaüstüne bağlandılar' "bağsız: $bagsiz"
+  Bag 'masaüstünden önce açılan' $p
   $u = Ustuste (Pen $p); Sonuc $(if ($u) { 'BAK' } else { 'ok' }) 'masaüstünden önce açılınca üst üste' "$u"; Oldur $p
   # Aynı anda beş kez başlatılır: biri kalır
   $k = Yeni $hepsi; $l = 1..5 | ForEach-Object { Baslat $k }; Start-Sleep 6; $kalan = @($l | Where-Object { -not $_.HasExited }); Sonuc $(if ($kalan.Count -eq 1) { 'ok' } else { 'HATA' }) 'aynı anda beş kez başlatıldı' "kalan $($kalan.Count)"; $kalan | ForEach-Object { Oldur $_ }
