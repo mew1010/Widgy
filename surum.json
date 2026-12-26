@@ -4,6 +4,7 @@
     "Müzik: Spotify hesabını bağlayınca çalan liste kartta yazıyor, tıklayınca listeden şarkı seçiliyor (dişliden bağlanır)",
     "Müzik: sanatçı adına tıklayınca oynatıcı açılıyor",
     "Ekran çıkarılınca ya da çözünürlük değişince defterler görünür yere geliyor",
+    "Müzik ve Hava: bilgisayar açılırken ikinci ekran geç gelirse kartlar üst üste kalmıyor, kendi yerine dönüyor",
     "Beklenmeyen bir hata artık Widgy'yi kapatmıyor; ayrıntısı hata.txt'ye yazılıyor",
     "Limitler: tam ekran oyun ve videoda daha seyrek okuyor, bilgisayarı daha az yoruyor",
     "Hava: konum bulunamayınca haber veriyor",

@@ -290,6 +290,7 @@ jobs:
             [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool EnumDisplaySettings(string ad, int no, byte[] d);
             [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int ChangeDisplaySettings(byte[] d, int f);
             [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string cls, string ad);
             // DEVMODEW: boyu 68, en 172, boy 176. baytlarında
             public static int Yap(int en, int boy) {
               for (int i = 0; ; i++) {
@@ -312,6 +313,19 @@ jobs:
           }
           if ($w.HasExited) { throw 'ekran değişince Widgy kapandı' }
           $w | Stop-Process -Force; Start-Sleep 1
+          # Bilgisayar küçük ekranla açılır, asıl ekran sonra gelir: Müzik ve Hava kayıtlı yerlerine döner
+          if ($yeni -lt $en) {
+            $env:WIDGY_HAVA_DENEME = "$PWD\yok.json"; Set-Content "$veri\secim.txt" 'muzik', 'hava'
+            Set-Content "$veri\muzik.txt" ($en - 300), 60, 1, 0, 0; Set-Content "$veri\hava.txt" ($en - 300), 400, 1, 1, 0, 'Mersin', '36.8', '34.6'
+            function Kartlar { foreach ($ad in 'Müzik', 'Hava') { $h = [Ekran]::FindWindow([NullString]::Value, $ad); if ($h -ne [IntPtr]::Zero) { "$($ae::FromHandle($h).Current.BoundingRectangle)" } } }
+            $w = DefterAc; Bekle 'kartlar' { @(Kartlar).Count -eq 2 }; Start-Sleep 3; $once = (Kartlar) -join ' | '; $w | Stop-Process -Force; Start-Sleep 1
+            [void][Ekran]::Yap(800, 600); Start-Sleep 1
+            $w = DefterAc; Bekle 'küçük ekranda kartlar' { @(Kartlar).Count -eq 2 }; Start-Sleep 3; $kucuk = (Kartlar) -join ' | '
+            [void][Ekran]::Yap($en, $boy); Write-Host "kartlar: $once -> $kucuk"
+            if ($kucuk -eq $once) { throw 'kartlar küçük ekrana sığdırılmadı' }
+            Bekle 'kartlar yerine dönsün' { ((Kartlar) -join ' | ') -eq $once }
+            $w | Stop-Process -Force; Start-Sleep 1; $env:WIDGY_HAVA_DENEME = $null
+          }
 
       - name: Mıknatıs
         run: |

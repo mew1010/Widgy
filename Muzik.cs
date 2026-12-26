@@ -176,10 +176,9 @@ public class MuzikWidget : Window, IMiknatisli
 
         MouseLeftButtonDown += (s, e) => { if (e.ButtonState == MouseButtonState.Pressed) Miknatis.Surukle(this); };
         ContentRendered += (s, e) => Yerlestir();
-        SystemParameters.StaticPropertyChanged += EkranDegisti;
         saat.Tick += (s, e) => Saat();
         saat.Start();
-        Closed += (s, e) => { kapandi = true; saat.Stop(); sesKapat.Stop(); spotifyBekle.Stop(); sesKutusu.IsOpen = listeKutusu.IsOpen = false; if (baglama != null) baglama.Close(); SystemParameters.StaticPropertyChanged -= EkranDegisti; Birak(); if (yonetici != null) yonetici.CurrentSessionChanged -= OturumDegisti; };
+        Closed += (s, e) => { kapandi = true; saat.Stop(); sesKapat.Stop(); spotifyBekle.Stop(); sesKutusu.IsOpen = listeKutusu.IsOpen = false; if (baglama != null) baglama.Close(); Birak(); if (yonetici != null) yonetici.CurrentSessionChanged -= OturumDegisti; };
         Baglan();
     }
 
@@ -189,13 +188,14 @@ public class MuzikWidget : Window, IMiknatisli
     public bool Tasinir { get { return true; } }
     public void Tasindi() { sol = Left; ust = Top; AyarYaz(); }
 
-    void EkranDegisti(object s, System.ComponentModel.PropertyChangedEventArgs e) { if (e.PropertyName == "WorkArea") Yerlestir(); }
+    string ekranlar; // kart yerleştirilirken takılı olan ekranlar
 
     // Bırakıldığı yer; ekran çıkarıldıysa kalan ekranın içi.
     void Yerlestir()
     {
         var kaynak = PresentationSource.FromVisual(this);
         if (kaynak == null) return;
+        ekranlar = Uygulama.Ekranlar();
         var ana = SystemParameters.WorkArea;
         double x = sol ?? ana.Left + 24, y = ust ?? ana.Bottom - ActualHeight - 24, dip = kaynak.CompositionTarget.TransformFromDevice.M11;
         var e = WF.Screen.FromRectangle(new D.Rectangle((int)(x / dip), (int)(y / dip), (int)(ActualWidth / dip), (int)(ActualHeight / dip))).WorkingArea;
@@ -263,6 +263,8 @@ public class MuzikWidget : Window, IMiknatisli
 
     void Saat()
     {
+        // Bilgisayar açılırken ikinci ekran sonradan gelebilir: kart o zaman kendi yerine döner.
+        if (!Miknatis.Suruluyor && ekranlar != Uygulama.Ekranlar()) Yerlestir();
         // Hep üstteyken oyun ve videonun üstünde durmasın.
         bool gizle = ustte && SagTik.OndekiTamEkran(this);
         if (gizle == IsVisible) { if (gizle) Hide(); else Show(); }

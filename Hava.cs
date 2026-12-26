@@ -339,9 +339,8 @@ public class HavaWidget : Window, IMiknatisli
         };
         MouseRightButtonUp += (s, e) => MenuAc(null);
         SourceInitialized += (s, e) => { Doldur(); Seviye(); };
-        SystemParameters.StaticPropertyChanged += EkranDegisti;
         saat.Tick += (s, e) => Saat();
-        Closed += (s, e) => { kapandi = true; saat.Stop(); ayrilma.Stop(); SystemParameters.StaticPropertyChanged -= EkranDegisti; if (secim != null) secim.Kapat(); };
+        Closed += (s, e) => { kapandi = true; saat.Stop(); ayrilma.Stop(); if (secim != null) secim.Kapat(); };
         saat.Start();
         Oku();
         if (oto) KonumBul(false);
@@ -364,13 +363,14 @@ public class HavaWidget : Window, IMiknatisli
     public bool Tasinir { get { return true; } }
     public void Tasindi() { var c = Cerceve; sol = c.Left; ust = c.Top; AyarYaz(); if (!acik) Yerlestir(); }
 
-    void EkranDegisti(object s, System.ComponentModel.PropertyChangedEventArgs e) { if (e.PropertyName == "WorkArea" && !acik) Yerlestir(); }
+    string ekranlar; // kart yerleştirilirken takılı olan ekranlar
 
     // Küçük kart bırakıldığı yerde durur (ekran çıkarıldıysa kalan ekranın içinde); büyüğün sığdığı yöne açılır.
     void Yerlestir()
     {
         var kaynak = PresentationSource.FromVisual(this);
         if (kaynak == null || buyuk == null) return;
+        ekranlar = Uygulama.Ekranlar();
         double o = Olcek, en = kucukBoyut.Width * o, b = kucukBoyut.Height * o, dip = kaynak.CompositionTarget.TransformFromDevice.M11;
         var ana = SystemParameters.WorkArea;
         double x = sol ?? ana.Right - en - 24, y = ust ?? ana.Bottom - b - 24;
@@ -555,6 +555,8 @@ public class HavaWidget : Window, IMiknatisli
 
     void Saat()
     {
+        // Bilgisayar açılırken ikinci ekran sonradan gelebilir: kart o zaman kendi yerine döner.
+        if (!acik && !Miknatis.Suruluyor && ekranlar != Uygulama.Ekranlar()) Yerlestir();
         // Hep üstteyken oyun ve videonun üstünde durmasın.
         bool gizle = ustte && SagTik.OndekiTamEkran(this);
         if (gizle == IsVisible) { if (gizle) { Hide(); Ac(false); } else { Show(); Seviye(); } }

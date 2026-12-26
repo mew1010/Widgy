@@ -2518,7 +2518,7 @@ public partial class Uygulama : Application{
         }
     }
 
-    static string Ekranlar() { return string.Join(";", WF.Screen.AllScreens.Select(e => e.WorkingArea)); }
+    public static string Ekranlar() { return string.Join(";", WF.Screen.AllScreens.Select(e => e.WorkingArea)); }
 
     // Ekran takıldı, çıkarıldı ya da çözünürlük değişti. Çözünürlüğü değiştiren tam ekran oyun kapanana kadar beklenir.
     void EkranaBak()
