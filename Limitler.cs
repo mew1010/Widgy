@@ -234,6 +234,7 @@ public partial class LimitWidget : Window, IMiknatisli
     static readonly Dictionary<string, double> gorulen = new Dictionary<string, double>();
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string sinif, string ad);
+    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr p, uint hangisi);
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr p, IntPtr arka, int x, int y, int en, int boy, uint bayrak);
     [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr p);
 
@@ -241,10 +242,10 @@ public partial class LimitWidget : Window, IMiknatisli
     // Widgy masaüstünden önce açıldıysa sonra yeniden denenir.
     public static void MasayaBagla(Window p)
     {
-        var h = new WindowInteropHelper(p);
-        if (h.Owner != IntPtr.Zero) return;
         var masa = Masaustu();
-        if (masa != IntPtr.Zero) h.Owner = masa;
+        var h = new WindowInteropHelper(p);
+        // Masaüstü yokken WPF kendi gizli penceresini sahip yapar; o yüzden gerçek sahibe bakılır (4: GW_OWNER).
+        if (masa != IntPtr.Zero && (h.Handle == IntPtr.Zero || GetWindow(h.Handle, 4) != masa)) h.Owner = masa;
     }
 
     public LimitWidget(Uygulama app)

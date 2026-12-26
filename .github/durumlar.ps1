@@ -225,3 +225,4 @@ if ($Grup -eq 'bos') {
 }
 Write-Host "BITTI $Grup, hata: $script:hatali"
 if ($script:hatali) { exit 1 }
+
